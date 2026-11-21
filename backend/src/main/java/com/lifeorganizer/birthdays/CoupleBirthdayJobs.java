@@ -2,10 +2,8 @@ package com.lifeorganizer.birthdays;
 
 import com.lifeorganizer.jobs.*;
 import com.lifeorganizer.notifications.DevicePushService;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.*;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.*;
@@ -28,11 +26,6 @@ public class CoupleBirthdayJobs {
         jdbc.update("insert into birthday_notifications(id,user_id,reminder_id,birthday_date,days_before,title,body,created_at,dismissed) values (?,?,?,?,?,?,?,current_timestamp,false) on conflict(reminder_id,birthday_date,days_before) do nothing",notification,user,id,birthday,days,title,body);
         UUID actual=jdbc.queryForObject("select id from birthday_notifications where reminder_id=? and birthday_date=? and days_before=?",UUID.class,id,birthday,days);
         jobs.enqueue("BIRTHDAY_PUSH",actual,null,"birthday-push:"+actual,Instant.now());
-    }
-    @Component @Profile("couples") @ConditionalOnProperty(name="app.jobs.enabled",havingValue="true",matchIfMissing=true)
-    public static class Scanner {
-        private final CoupleBirthdayJobs jobs;public Scanner(CoupleBirthdayJobs jobs){this.jobs=jobs;}
-        @Scheduled(fixedDelayString="${app.birthdays.scan-ms:300000}") public void scan(){jobs.scan();}
     }
     @Component @Profile("couples") public static class Push implements DurableJobHandler {
         private final JdbcTemplate jdbc;private final DevicePushService devices;public Push(JdbcTemplate jdbc,DevicePushService devices){this.jdbc=jdbc;this.devices=devices;}

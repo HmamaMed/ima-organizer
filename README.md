@@ -14,6 +14,7 @@ Between Us is a private, mobile-first space for two partners to share everyday l
 | Notes | A two-way conversation with drafts, scheduled messages and loading older messages. Delivered messages expire after seven days; drafts and future scheduled notes remain until sent. |
 | Moments | Share photos, captions and optional uploaded audio in groups. Each group and its media expire 72 hours after the group is created. |
 | Wishes | Separate personal and partner wish lists, categories, photos, links and a reversible fulfilled state. Each author controls editing and deletion. |
+| To-Dos | Separate personal and partner task lists, with completion, editing and deletion controlled by each author. |
 | Watchlist | Shared films and series, viewing status, search and filters, with separate ratings and reviews for each partner. |
 | Recipes | Shared recipes with servings, duration, ordered ingredients and steps, tips and favorites. |
 | Birthdays | Personal birthday reminders and a personal notification inbox, independent of the shared space. |
@@ -142,6 +143,8 @@ Keep existing deployment secrets and schema settings. The one-time personal-data
 The hosted Docker build uses same-origin API calls. Android/separate frontend builds need the hosted backend URL in `VITE_API_URL`; public/native links can use `VITE_APP_LINK_ORIGIN`. Do not put server credentials in `VITE_*` variables.
 
 Validate changes before deploying. After startup, check `/api/privacy/policy`, `/api/identity/config` and the changed feature with approved accounts. Final App Links/signing, real-device push and session checks, monitoring, backup/restore drills and public-release validation remain release work. Billing is not implemented.
+
+Background jobs, birthday planning, note retention and identity cleanup run together every 12 minutes (UTC minutes 00, 12, 24, 36 and 48). `COUPLES_BACKGROUND_CRON` can override this shared schedule. The production connection pool releases idle connections after about a minute and disables keepalive pings, allowing Neon to sleep between cycles when no other traffic queries it. Earlier `app.jobs.delay-ms`, `app.birthdays.scan-ms` and `app.identity.maintenance-ms` settings no longer control these jobs. Scheduled messages, queued email and push delivery can wait until the next cycle, and longer during outages, retries or a backlog. Free Render instances run no jobs while asleep; overdue durable jobs resume at the next cycle after wakeup. Birthday planning still uses the current day's delivery window and does not backfill days missed while asleep. App activity, other database clients and frequent restarts can still prevent Neon from sleeping. This reduces idle usage but does not guarantee staying within the free allowance or restore an exhausted quota.
 
 ### SMTP setup and public registration
 

@@ -61,7 +61,7 @@ public class SecurityConfig {
                     if (couplesMode) {
                         auth.requestMatchers(HttpMethod.GET, "/api/identity/config").permitAll();
                         auth.requestMatchers(HttpMethod.GET, "/", "/home", "/join", "/verify", "/reset", "/delete-account", "/privacy",
-                                "/profile", "/notes", "/memories", "/watchlist", "/recipes", "/wishes", "/inbox", "/birthdays", "/notifications",
+                                "/profile", "/notes", "/memories", "/watchlist", "/recipes", "/wishes", "/todos", "/inbox", "/birthdays", "/notifications",
                                 "/index.html", "/assets/**", "/fonts/**", "/favicon.ico", "/favicon.svg", "/favicon-*.png", "/icon.svg").permitAll();
                         auth.requestMatchers(HttpMethod.HEAD, "/", "/index.html", "/assets/**").permitAll();
                         auth.requestMatchers(HttpMethod.GET, "/api/privacy/policy").permitAll();
@@ -69,7 +69,7 @@ public class SecurityConfig {
                                 "/api/identity/verification-email", "/api/identity/password-email", "/api/identity/verify", "/api/identity/reset-password").permitAll();
                         // Deny unfinished modules, uploads and unknown routes even for authenticated members.
                         auth.requestMatchers("/api/identity/me", "/api/identity/language", "/api/identity/reauthenticate", "/api/identity/logout", "/api/identity/logout-all",
-                                "/api/birthdays", "/api/birthdays/**", "/api/notifications", "/api/notifications/**", "/api/recipes", "/api/recipes/**", "/api/wishes", "/api/wishes/**", "/api/privacy/**", "/api/identity/devices", "/api/couples", "/api/couples/**", "/api/watchlist", "/api/watchlist/**",
+                                "/api/birthdays", "/api/birthdays/**", "/api/notifications", "/api/notifications/**", "/api/recipes", "/api/recipes/**", "/api/todos", "/api/todos/**", "/api/wishes", "/api/wishes/**", "/api/privacy/**", "/api/identity/devices", "/api/couples", "/api/couples/**", "/api/watchlist", "/api/watchlist/**",
                                 "/api/notes", "/api/notes/**", "/api/memories", "/api/memories/groups", "/api/memories/groups/*",
                                 "/api/memories/groups/*/media", "/api/memories/*", "/api/inbox", "/api/inbox/**").authenticated()
                                 .anyRequest().denyAll();

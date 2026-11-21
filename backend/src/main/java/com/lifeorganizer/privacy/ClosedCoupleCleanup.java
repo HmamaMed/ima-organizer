@@ -29,6 +29,7 @@ public class ClosedCoupleCleanup implements DurableJobHandler {
             jdbc.update("delete from partner_notifications where couple_id=?",couple);jdbc.update("delete from notes where couple_id=?",couple);
             jdbc.update("delete from watch_reviews where couple_id=?",couple);jdbc.update("delete from watch_items where couple_id=?",couple);
             jdbc.update("delete from recipe_ingredients where couple_id=?",couple);jdbc.update("delete from recipe_steps where couple_id=?",couple);jdbc.update("delete from recipes where couple_id=?",couple);
+            jdbc.update("delete from todos where couple_id=?",couple);
             jdbc.update("delete from couple_invitations where couple_id=?",couple);jdbc.update("delete from couple_memberships where couple_id=?",couple);
             jdbc.update("update support_reports set couple_id=null where couple_id=?",couple);jdbc.update("delete from couples where id=? and status='CLOSED'",couple);
         });

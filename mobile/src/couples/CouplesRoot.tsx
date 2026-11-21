@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { IonApp, IonIcon, IonLabel, IonPage, IonRefresher, IonRefresherContent, IonRouterOutlet, IonTabBar, IonTabButton, IonTabs } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
 import { Link, Redirect, Route, useHistory, useLocation } from 'react-router-dom';
-import { chevronForwardOutline, filmOutline, homeOutline, imagesOutline, mailOutline, notificationsOutline, personOutline, restaurantOutline, giftOutline, calendarOutline } from 'ionicons/icons';
+import { checkboxOutline, chevronForwardOutline, filmOutline, homeOutline, imagesOutline, mailOutline, notificationsOutline, personOutline, restaurantOutline, giftOutline, calendarOutline } from 'ionicons/icons';
 import AppScreen from '../shared/ui/AppScreen';
 import BrandLogo from '../shared/ui/BrandLogo';
 import AppButton from '../shared/ui/AppButton';
@@ -13,6 +13,7 @@ import RecipesPage from '../modules/recipes/RecipesPage';
 import BirthdaysPage from '../modules/birthdays/BirthdaysPage';
 import NotificationsPage from '../modules/notifications/NotificationsPage';
 import CouplesPushRegistration from './CouplesPushRegistration';
+import TodosPage from '../modules/todos/TodosPage';
 import WishesPage from '../modules/wishes/WishesPage';
 import BackButtonHandler from '../shared/navigation/BackButtonHandler';
 import { CouplesSession } from './CouplesSession';
@@ -35,6 +36,7 @@ function Home() {
     { path: '/memories', title: t('Nos moments'), detail: t('Les instants qu’on partage.'), icon: imagesOutline, accent: 'gold' },
     { path: '/watchlist', title: t('On regarde quoi ?'), detail: t('Notre prochaine soirée canapé.'), icon: filmOutline, accent: 'plum' },
     { path: '/recipes', title: t('Nos recettes'), detail: t('À cuisiner et à savourer.'), icon: restaurantOutline, accent: 'gold' },
+    { path: '/todos', title: t('Nos tâches'), detail: t('Chacun sa liste, le quotidien se partage.'), icon: checkboxOutline, accent: 'plum' },
     { path: '/wishes', title: t('Nos envies'), detail: t('Des idées pour se faire plaisir.'), icon: giftOutline, accent: 'rose' },
     { path: '/inbox', title: t('Pour vous'), detail: t('Ses dernières attentions.'), icon: notificationsOutline, accent: 'plum' },
   ];
@@ -82,6 +84,7 @@ function Routes() {
     <Route exact path="/memories">{space.coupleId ? <CoupleMemoriesPage /> : <Redirect to="/home" />}</Route>
     <Route exact path="/watchlist">{space.coupleId ? <WatchlistPage /> : <Redirect to="/home" />}</Route>
     <Route exact path="/recipes">{space.coupleId ? <RecipesPage /> : <Redirect to="/home" />}</Route>
+    <Route exact path="/todos">{space.coupleId ? <TodosPage /> : <Redirect to="/home" />}</Route>
     <Route exact path="/wishes">{space.coupleId ? <WishesPage /> : <Redirect to="/home" />}</Route>
     <Route exact path="/inbox">{space.coupleId ? <CoupleInboxPage /> : <Redirect to="/home" />}</Route>
     <Route><Redirect to="/home" /></Route>

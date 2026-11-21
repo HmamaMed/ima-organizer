@@ -54,6 +54,7 @@ class CouplesPostgresIntegrationTests {
     @Autowired com.lifeorganizer.notifications.PartnerNotifications notifications;
     @Autowired com.lifeorganizer.recipes.CoupleRecipeService recipes;
     @Autowired com.lifeorganizer.wishes.CoupleWishService wishes;
+    @Autowired com.lifeorganizer.todos.TodoService todos;
     @Autowired com.lifeorganizer.birthdays.BirthdayService birthdays;
     @Autowired com.lifeorganizer.birthdays.CoupleBirthdayJobs birthdayJobs;
     @Autowired com.lifeorganizer.privacy.DeletionRestoreGuard restoreGuard;
@@ -103,7 +104,7 @@ class CouplesPostgresIntegrationTests {
 
     @Test void freshMigrationsValidateAndLegacyBackgroundWritersAreAbsent() {
         flyway.validate();
-        assertThat(flyway.info().applied()).hasSize(9);
+        assertThat(flyway.info().applied()).hasSize(10);
         assertThat(flyway.migrate().migrationsExecuted).isZero();
         for (String bean : List.of("dataSeeder", "gymPlanSeeder", "schemaFixups", "noteScheduler", "memoryCleanupScheduler", "wishPhotoCleanup", "birthdayScheduler", "firebaseConfig")) {
             assertThat(context.containsBean(bean)).as(bean).isFalse();
@@ -259,7 +260,7 @@ class CouplesPostgresIntegrationTests {
             assertThatThrownBy(latest::migrate).isInstanceOf(org.flywaydb.core.api.FlywayException.class);
             // Ownership must be explicitly classified before strict constraints can be installed.
             jdbc.update("update " + schema + ".watch_items set couple_id = ?, created_by_id = ? where id = ?", couple, member, item);
-            assertThat(latest.migrate().migrationsExecuted).isEqualTo(8);
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(9);
             latest.validate();
             assertThat(jdbc.queryForObject("select title from " + schema + ".watch_items where id = ?", String.class, item)).isEqualTo("Preserved title");
             assertThat(jdbc.queryForObject("select couple_id from " + schema + ".watch_items where id = ?", UUID.class, item)).isEqualTo(couple);
@@ -578,6 +579,8 @@ class CouplesPostgresIntegrationTests {
         var own=group(a);moment(a,own.id());var foreign=group(c);var foreignEntry=moment(c,foreign.id());
         notes.create(a,new com.lifeorganizer.notes.CoupleNoteService.Input("Delete this note",com.lifeorganizer.notes.CoupleNoteService.Mode.SEND,null),UUID.randomUUID());
         film(a);film(c);String oldToken=auth(a);
+        todos.create(a,new com.lifeorganizer.todos.TodoService.Input("Own task",null),UUID.randomUUID());
+        todos.create(c,new com.lifeorganizer.todos.TodoService.Input("Other couple task",null),UUID.randomUUID());
         org.mockito.Mockito.doThrow(new com.lifeorganizer.media.MediaStorageException("Provider offline")).when(storage).deleteObject(org.mockito.ArgumentMatchers.startsWith("couples/"+first+"/"));
         mvc.perform(post("/api/privacy/deletion").header("Authorization",oldToken)).andExpect(status().isAccepted());
         mvc.perform(get("/api/identity/me").header("Authorization",oldToken)).andExpect(status().isUnauthorized());
@@ -587,6 +590,8 @@ class CouplesPostgresIntegrationTests {
         org.mockito.Mockito.doNothing().when(storage).deleteObject(org.mockito.ArgumentMatchers.anyString());
         jdbc.update("update outbox_jobs set next_attempt_at=current_timestamp where kind in ('ACCOUNT_DELETION','MEMORY_CLEANUP') and state='READY'");runner.runBatch();
         assertThat(users.existsById(a.getId())).isFalse();assertThat(users.existsById(c.getId())).isTrue();
+        assertThat(jdbc.queryForObject("select count(*) from todos where owner_id=?",Integer.class,a.getId())).isZero();
+        assertThat(todos.list(c,"mine","all",0,50)).hasSize(1);
         assertThat(jdbc.queryForObject("select state from deletion_requests where user_id=?",String.class,a.getId())).isEqualTo("COMPLETE");
         assertThat(jdbc.queryForObject("select count(*) from deletion_markers where user_id=?",Integer.class,a.getId())).isEqualTo(1);
         assertThat(moments.get(c,foreignEntry.id()).id()).isEqualTo(foreignEntry.id());
@@ -595,8 +600,11 @@ class CouplesPostgresIntegrationTests {
     @Test void privacyExportContainsOnlyTheRequestersContributionsAndRequiresRecentAuthentication() throws Exception {
         notes.create(a,new com.lifeorganizer.notes.CoupleNoteService.Input("My private draft",com.lifeorganizer.notes.CoupleNoteService.Mode.DRAFT,null),UUID.randomUUID());
         notes.create(b,new com.lifeorganizer.notes.CoupleNoteService.Input("Partner private draft",com.lifeorganizer.notes.CoupleNoteService.Mode.DRAFT,null),UUID.randomUUID());
+        todos.create(a,new com.lifeorganizer.todos.TodoService.Input("My task",null),UUID.randomUUID());
+        todos.create(b,new com.lifeorganizer.todos.TodoService.Input("Partner task",null),UUID.randomUUID());
         String token=auth(a);
-        mvc.perform(get("/api/privacy/export").header("Authorization",token)).andExpect(status().isOk()).andExpect(jsonPath("$.privateNotes.length()").value(1)).andExpect(jsonPath("$.privateNotes[0].content").value("My private draft"));
+        mvc.perform(get("/api/privacy/export").header("Authorization",token)).andExpect(status().isOk()).andExpect(jsonPath("$.privateNotes.length()").value(1)).andExpect(jsonPath("$.privateNotes[0].content").value("My private draft"))
+            .andExpect(jsonPath("$.todos.length()").value(1)).andExpect(jsonPath("$.todos[0].title").value("My task"));
         jdbc.update("update refresh_sessions set authenticated_at=current_timestamp-interval '11 minutes' where id=?",jwt.extractSessionId(token.substring(7)));
         mvc.perform(get("/api/privacy/export").header("Authorization",token)).andExpect(status().isForbidden());
         mvc.perform(post("/api/couples/disconnect").header("Authorization",token)).andExpect(status().isForbidden());
@@ -654,6 +662,8 @@ class CouplesPostgresIntegrationTests {
 
     @Test void closedSpaceRetentionPurgesOnlyThatCoupleAndPreservesIndependentAccountsAndPersonalReminders() throws Exception {
         film(a);film(c);recipes.create(a,recipeInput("Old shared recipe"),UUID.randomUUID());
+        todos.create(a,new com.lifeorganizer.todos.TodoService.Input("Old task",null),UUID.randomUUID());
+        todos.create(c,new com.lifeorganizer.todos.TodoService.Input("Keep task",null),UUID.randomUUID());
         wishes.create(a,new com.lifeorganizer.wishes.WishRequest("Old wish",com.lifeorganizer.wishes.WishCategory.BOOK,null,null,null),UUID.randomUUID());
         moment(a,group(a).id());var foreign=moment(c,group(c).id());
         birthdays.create(a,new com.lifeorganizer.birthdays.BirthdayRequest("Keep my reminder",11,7,"UTC"));
@@ -664,6 +674,8 @@ class CouplesPostgresIntegrationTests {
         jdbc.update("update outbox_jobs set next_attempt_at=current_timestamp where kind='CLOSED_COUPLE_CLEANUP' and resource_id=?",first);
         runner.runBatch();
         assertThat(couples.existsById(first)).isFalse();assertThat(couples.existsById(second)).isTrue();
+        assertThat(jdbc.queryForObject("select count(*) from todos where couple_id=?",Integer.class,first)).isZero();
+        assertThat(todos.list(c,"mine","all",0,50)).hasSize(1);
         assertThat(users.existsById(a.getId())).isTrue();assertThat(users.existsById(b.getId())).isTrue();
         assertThat(birthdays.list(a)).hasSize(1);assertThat(watch.list(c)).hasSize(1);assertThat(moments.get(c,foreign.id()).id()).isEqualTo(foreign.id());
         mvc.perform(get("/api/privacy/policy")).andExpect(status().isOk()).andExpect(jsonPath("$.closedSpaceRetentionDays").value(30)).andExpect(jsonPath("$.endToEndEncrypted").value(false));
@@ -778,6 +790,52 @@ class CouplesPostgresIntegrationTests {
         var stored=users.findById(a.getId()).orElseThrow();
         assertThat(stored.getLocale()).isEqualTo("en");assertThat(stored.getName()).isEqualTo(name);assertThat(stored.getTimeZone()).isEqualTo(zone);
         assertThatThrownBy(()->identity.language(a,new com.lifeorganizer.identity.IdentityService.Language("de"))).isInstanceOf(IllegalArgumentException.class);
+    }
+
+
+    @Test void todosAreVisibleToPartnersButOnlyTheirAuthorCanChangeThem() throws Exception {
+        String body = """
+            {"title":"  Book dentist  ","details":"  Next week  "}
+            """;
+        UUID key = UUID.randomUUID();
+        mvc.perform(post("/api/todos").header("Authorization",auth(a)).header("Idempotency-Key",key)
+            .contentType("application/json").content(body)).andExpect(status().isCreated())
+            .andExpect(jsonPath("$.title").value("Book dentist")).andExpect(jsonPath("$.details").value("Next week"))
+            .andReturn();
+        UUID id = jdbc.queryForObject("select id from todos where client_request_id=?",UUID.class,key);
+        mvc.perform(post("/api/todos").header("Authorization",auth(a)).header("Idempotency-Key",key)
+            .contentType("application/json").content(body)).andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(id.toString()));
+        mvc.perform(get("/api/todos?owner=partner").header("Authorization",auth(b))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/api/todos?owner=mine").header("Authorization",auth(b))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        for (User other : List.of(b,c)) {
+            mvc.perform(put("/api/todos/"+id).header("Authorization",auth(other)).contentType("application/json").content(body)).andExpect(status().isNotFound());
+            mvc.perform(patch("/api/todos/"+id+"/completion").header("Authorization",auth(other)).contentType("application/json").content("{\"completed\":true}")).andExpect(status().isNotFound());
+            mvc.perform(delete("/api/todos/"+id).header("Authorization",auth(other))).andExpect(status().isNotFound());
+        }
+        mvc.perform(get("/api/todos/"+id).header("Authorization",auth(c))).andExpect(status().isNotFound());
+        mvc.perform(put("/api/todos/"+id).header("Authorization",auth(a)).contentType("application/json").content("{\"title\":\"Call dentist\"}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Call dentist"));
+        mvc.perform(patch("/api/todos/"+id+"/completion").header("Authorization",auth(a)).contentType("application/json").content("{\"completed\":true}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.completedAt").isNotEmpty());
+        mvc.perform(get("/api/todos?owner=partner&status=done").header("Authorization",auth(b))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/api/todos?status=open").header("Authorization",auth(a))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(patch("/api/todos/"+id+"/completion").header("Authorization",auth(a)).contentType("application/json").content("{\"completed\":false}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.completedAt").isEmpty());
+        mvc.perform(delete("/api/todos/"+id).header("Authorization",auth(a))).andExpect(status().isNoContent());
+    }
+
+    @Test void todosValidateInputAndRequireAnActiveCouple() throws Exception {
+        mvc.perform(get("/api/todos")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/todos").header("Authorization",auth(unpaired))).andExpect(status().isForbidden());
+        for (String body : List.of("{}", "{\"title\":\"  \"}", "{\"title\":\""+"x".repeat(151)+"\"}", "{\"title\":\"Task\",\"details\":\""+"x".repeat(2001)+"\"}"))
+            mvc.perform(post("/api/todos").header("Authorization",auth(a)).contentType("application/json").content(body)).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/todos?owner=someone").header("Authorization",auth(a))).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/todos?status=invalid").header("Authorization",auth(a))).andExpect(status().isBadRequest());
+        UUID id = UUID.randomUUID();
+        mvc.perform(patch("/api/todos/"+id+"/completion").header("Authorization",auth(a)).contentType("application/json").content("{}")).andExpect(status().isBadRequest());
+        pairing.disconnect(a);
+        mvc.perform(get("/api/todos").header("Authorization",auth(b))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/todos").header("Authorization",auth(a)).contentType("application/json").content("{\"title\":\"Task\"}")).andExpect(status().isForbidden());
     }
 
 }

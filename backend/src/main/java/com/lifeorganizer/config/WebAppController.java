@@ -9,6 +9,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Profile("couples")
 public class WebAppController {
     @GetMapping({"/", "/home", "/join", "/verify", "/reset", "/delete-account", "/privacy",
-        "/profile", "/notes", "/memories", "/watchlist", "/recipes", "/wishes", "/inbox", "/birthdays", "/notifications"})
+        "/profile", "/notes", "/memories", "/watchlist", "/recipes", "/wishes", "/todos", "/inbox", "/birthdays", "/notifications"})
     public String app() { return "forward:/index.html"; }
 }

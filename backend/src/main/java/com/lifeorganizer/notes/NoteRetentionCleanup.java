@@ -3,7 +3,6 @@ package com.lifeorganizer.notes;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,7 +14,6 @@ public class NoteRetentionCleanup {
     private final JdbcTemplate jdbc;
     public NoteRetentionCleanup(JdbcTemplate jdbc) { this.jdbc=jdbc; }
 
-    @Scheduled(fixedDelay=900000,initialDelay=60000)
     @Transactional
     public void clean() {
         jdbc.queryForObject("""

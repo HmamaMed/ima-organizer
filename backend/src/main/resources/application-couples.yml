@@ -34,6 +34,9 @@ spring:
       hibernate.default_schema: ${COUPLES_DB_SCHEMA:public}
 
 app:
+  jobs:
+    # One shared UTC cycle: :00, :12, :24, :36 and :48 each hour.
+    cron: ${COUPLES_BACKGROUND_CRON:0 */12 * * * *}
   privacy:
     closed-retention-days: ${COUPLES_CLOSED_RETENTION_DAYS:30}
   support-email: ${COUPLES_SUPPORT_EMAIL:}

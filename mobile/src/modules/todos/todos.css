@@ -1,0 +1,32 @@
+.todos { display: grid; gap: 24px; max-width: 760px; margin: 0 auto; }
+.todo-owners { display: flex; padding: 5px; gap: 5px; background: #eee8ed; border-radius: 18px; }
+.todo-owners button { flex: 1; border: 0; padding: 13px; border-radius: 14px; color: #482541; background: transparent; font: inherit; font-weight: 600; cursor: pointer; }
+.todo-owners button[aria-pressed="true"] { background: #fff; box-shadow: 0 2px 8px #48254112; }
+.todo-form { background: #fff; border: 1px solid #e9e0e6; padding: 22px; border-radius: 22px; }
+.todos h2 { font-size: 1.15rem; margin: 0 0 16px; }
+.todo-form fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 16px; min-width: 0; }
+.todo-form label { display: grid; gap: 8px; font-size: .9rem; font-weight: 600; }
+.todo-form input, .todo-form textarea, .todo-heading select { width: 100%; border: 1px solid #d9ced6; border-radius: 12px; padding: 12px; background: #fff; color: #29232a; font: inherit; }
+.todo-form textarea { resize: vertical; }
+.todo-form__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.todo-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.todo-heading h2 { margin: 0; overflow-wrap: anywhere; }
+.todo-heading select { width: auto; max-width: 55%; font-size: .85rem; }
+.todo-list { list-style: none; display: grid; gap: 12px; padding: 0; margin: 0 0 16px; }
+.todo-card { display: flex; align-items: flex-start; gap: 12px; border: 1px solid #e9e0e6; border-radius: 18px; padding: 18px; background: #fff; }
+.todo-check { flex: 0 0 24px; width: 24px; height: 24px; margin: 2px 0 0; accent-color: #482541; color: #482541; }
+.todo-card__body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.todo-card h3 { font-size: 1rem; line-height: 1.5; margin: 0; }
+.todo-card p { white-space: pre-wrap; font-size: .9rem; line-height: 1.6; margin: 6px 0; }
+.todo-card small, .todo-hint { color: #746572; font-size: .8rem; line-height: 1.6; }
+.todo-card--done { background: #f4f0f3; }
+.todo-card--done h3 { text-decoration: line-through; color: #746572; }
+.todo-actions { display: flex; flex-direction: column; gap: 4px; }
+.todo-empty { text-align: center; padding: 32px 16px; color: #746572; }
+.todo-empty > ion-icon { font-size: 42px; color: #482541; }
+.todo-empty h3 { color: #482541; font-size: 1.1rem; }
+.todo-empty p { line-height: 1.6; }
+.todo-error { color: #a12f48; }
+.todos :is(button, input, textarea, select):focus-visible { outline: 3px solid #aa4566; outline-offset: 3px; }
+.todos button:disabled { opacity: .55; cursor: default; }
+@media (max-width: 380px) { .todo-card { padding: 12px; gap: 8px; } .todo-form { padding: 16px; } }

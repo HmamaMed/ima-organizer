@@ -51,6 +51,7 @@ public class AccountDeletionHandler implements DurableJobHandler {
             jdbc.update("delete from recipe_ingredients where recipe_id in(select id from recipes where creator_id=?)",user);
             jdbc.update("delete from recipe_steps where recipe_id in(select id from recipes where creator_id=?)",user);
             jdbc.update("delete from recipes where creator_id=?",user);
+            jdbc.update("delete from todos where owner_id=?",user);
             jdbc.update("delete from couple_memberships where user_id=?",user);
             jdbc.update("update support_reports set reporter_id=null where reporter_id=?",user);
             jdbc.update("delete from users where id=? and deletion_requested",user);
