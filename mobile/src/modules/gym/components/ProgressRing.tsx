@@ -1,3 +1,4 @@
+import { useI18n } from '../../../shared/i18n';
 interface ProgressRingProps {
   done: number;
   total: number;
@@ -10,6 +11,7 @@ interface ProgressRingProps {
  * with no animation library.
  */
 export default function ProgressRing({ done, total, size = 132 }: ProgressRingProps) {
+  const { t } = useI18n();
   const stroke = 10;
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -42,7 +44,7 @@ export default function ProgressRing({ done, total, size = 132 }: ProgressRingPr
       </svg>
       <div className="progress-ring__label">
         <span className="progress-ring__count font-display">{done}<span className="progress-ring__of">/{total}</span></span>
-        <span className="progress-ring__caption">{complete ? 'done ♥' : 'exercises'}</span>
+        <span className="progress-ring__caption">{complete ? t("done ♥") : t("exercises")}</span>
       </div>
     </div>
   );

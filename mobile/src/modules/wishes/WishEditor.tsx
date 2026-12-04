@@ -1,4 +1,5 @@
 import { t, useI18n, getLanguage } from "../../shared/i18n";
+import { ApiError } from '../../shared/api/client';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { IonIcon } from '@ionic/react';
 import { cameraOutline, checkmarkOutline, closeOutline } from 'ionicons/icons';
@@ -50,7 +51,7 @@ export default function WishEditor({ entry, token, onSaved, onClose, onBusyChang
         nextPhotoId = uploaded.current!.id;
       }
       onSaved(await saveWish(token, { title: title.trim(), category, details: details.trim() || null, link: link.trim() || null, photoId: nextPhotoId }, entry?.id));
-    } catch (cause) { setError(cause instanceof Error ? cause.message : t("Impossible d’enregistrer cette envie. Réessayez.")); }
+    } catch (cause) { setError(cause instanceof ApiError ? cause.message : t("Impossible d’enregistrer cette envie. Réessayez.")); }
     finally { pending.current = false; setBusy(false); setUploading(false); onBusyChange(false); }
   }
   return <form className="wish-editor__body" onSubmit={submit} lang={getLanguage()}>

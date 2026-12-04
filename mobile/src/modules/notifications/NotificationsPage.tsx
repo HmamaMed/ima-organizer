@@ -67,7 +67,7 @@ export default function NotificationsPage() {
   }
 
   return <IonPage>
-    <BrandHeader icon={notificationsOutline} title="Notifications" accent="rose" showBack />
+    <BrandHeader icon={notificationsOutline} title={t("Notifications")} accent="rose" showBack />
     <AppScreen eyebrow={t("Your little reminders")} title={t("A thoughtful heads-up.")} subtitle={t("Birthday reminders, kept here just for you.")}
       fixedContent={<IonRefresher slot="fixed" onIonRefresh={event => { void load().finally(() => event.detail.complete()); }}><IonRefresherContent /></IonRefresher>}>
       {loading && !entries && <FeedbackState kind="loading" heading={t("Finding your reminders…")} />}
@@ -86,9 +86,9 @@ export default function NotificationsPage() {
               <span className="notification-symbol"><IonIcon icon={giftOutline} aria-hidden="true" /></span>
               <div className="notification-card__content">
                 <h3>{t(entry.title)}</h3><p>{notificationBody(entry.body)}</p>
-                <time dateTime={entry.createdAt}>{moroccoFormat(new Date(entry.createdAt), { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }, getLanguage())} {" " + t("· Morocco")}</time>
+                <time dateTime={entry.createdAt}>{moroccoFormat(new Date(entry.createdAt), { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }, getLanguage())} {" " + t("· Morocco")}</time>
               </div>
-              <button type="button" className="icon-btn notification-delete" aria-label={t("Delete notification: {v0}", { v0: entry.body })}
+              <button type="button" className="icon-btn notification-delete" aria-label={t("Delete notification: {v0}", { v0: notificationBody(entry.body) })}
                 onClick={() => { setSelected(entry); setDeleteError(null); }}><IonIcon icon={trashOutline} /></button>
             </li>)}
           </ul>

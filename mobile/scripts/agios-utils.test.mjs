@@ -8,7 +8,7 @@ const source = await readFile(new URL('../src/modules/agios/agiosUtils.ts', impo
 const { outputText } = ts.transpileModule(source, {
   compilerOptions: { target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.ESNext },
 });
-const { amountInCents, creditDate, localDate, normalizeAmount, sortAgios, summarizeAgios, formatEntryAmount } = await import(
+const { amountInCents, creditDate, localDate, normalizeAmount, sortAgios, summarizeAgios, formatEntryAmount, formatCreditDate, formatMoney } = await import(
   `data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`
 );
 
@@ -41,9 +41,9 @@ test('withdrawals reduce the remaining balance while earned interest stays intac
   assert.deepEqual(summarizeAgios([{ amount: '0.30', date: '2026-01-01' }, { amount: '-0.50', date: '2026-01-02' }], 2026), {
     balance: -20, earned: 30, withdrawn: 50, yearEarned: 30,
   });
-  assert.ok(formatEntryAmount('-200.00').startsWith('−'));
-  assert.ok(formatEntryAmount('100.00').startsWith('+'));
-  assert.ok(!formatEntryAmount('-200.00').startsWith('+'));
+  assert.ok(formatEntryAmount('-200.00', 'en').startsWith('−'));
+  assert.ok(formatEntryAmount('100.00', 'en').startsWith('+'));
+  assert.ok(!formatEntryAmount('-200.00', 'en').startsWith('+'));
 });
 
 test('credit dates remain calendar days across timezones and year boundaries', () => {
@@ -71,4 +71,12 @@ test('history sorts by credited date, then actual creation time, without mutatin
   ];
   assert.deepEqual(sortAgios(entries).map((entry) => entry.id), ['second-same-day', 'first-same-day', 'older-credit']);
   assert.equal(entries[0].id, 'older-credit');
+});
+
+test('dates and MAD amounts use the selected language', () => {
+  assert.equal(formatCreditDate('2026-12-04', 'fr'), '4 décembre 2026');
+  assert.equal(formatCreditDate('2026-12-04', 'en'), 'December 4, 2026');
+  assert.match(formatMoney(123456, 'fr'), /1\s234,56\sMAD/);
+  assert.match(formatMoney(123456, 'en'), /MAD\s1,234\.56/);
+  assert.equal(formatEntryAmount('-12.50', 'fr'), `−${formatMoney(1250, 'fr')}`);
 });

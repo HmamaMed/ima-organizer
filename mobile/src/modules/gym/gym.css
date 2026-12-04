@@ -486,10 +486,25 @@
 }
 
 .picker__search {
-  --background: white;
-  --border-radius: 12px;
-  --box-shadow: none;
-  padding: 8px var(--lo-gutter);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 8px var(--lo-gutter);
+  padding-inline: 12px 4px;
+  background: white;
+  border-radius: 12px;
+}
+
+.picker__search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
 }
 
 .picker__chips {

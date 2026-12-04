@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
 import { useHistory, useLocation } from 'react-router-dom';
 import type { Location } from 'history';
@@ -5,6 +6,7 @@ import ConfirmSheet from '../ui/ConfirmSheet';
 
 /** Blocks route changes only while this editor is the active Ionic page. */
 export default function useUnsavedChanges(dirty: boolean, busy: boolean, route: string) {
+  const { t } = useI18n();
   const history = useHistory();
   const location = useLocation();
   const [destination, setDestination] = useState<Location | null>(null);
@@ -31,9 +33,9 @@ export default function useUnsavedChanges(dirty: boolean, busy: boolean, route: 
   const confirmation = (
     <ConfirmSheet
       open={!!destination}
-      title="Leave without saving?"
-      detail="Your changes are still on this screen. Leaving will discard them."
-      confirmLabel="Discard changes"
+      title={t("Leave without saving?")}
+      detail={t("Your changes are still on this screen. Leaving will discard them.")}
+      confirmLabel={t("Discard changes")}
       onClose={() => setDestination(null)}
       onConfirm={() => {
         allowNavigation();

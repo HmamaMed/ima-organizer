@@ -11,8 +11,8 @@ export function creditDate(value: string): Date {
   return new Date(`${value}T12:00:00`);
 }
 
-export function formatCreditDate(value: string): string {
-  return creditDate(value).toLocaleDateString(undefined, {
+export function formatCreditDate(value: string, locale: string): string {
+  return creditDate(value).toLocaleDateString(locale, {
     day: 'numeric', month: 'long', year: 'numeric',
   });
 }
@@ -46,13 +46,13 @@ export function summarizeAgios(entries: Agio[], year: number) {
   }, { balance: 0, earned: 0, withdrawn: 0, yearEarned: 0 });
 }
 
-export function formatEntryAmount(amount: string): string {
+export function formatEntryAmount(amount: string, locale: string): string {
   const cents = amountInCents(amount);
-  return `${cents < 0 ? '−' : '+'}${formatMoney(Math.abs(cents))}`;
+  return `${cents < 0 ? '−' : '+'}${formatMoney(Math.abs(cents), locale)}`;
 }
 
-export function formatMoney(cents: number): string {
-  return new Intl.NumberFormat(undefined, {
+export function formatMoney(cents: number, locale: string): string {
+  return new Intl.NumberFormat(locale, {
     style: 'currency', currency: AGIOS_CURRENCY, currencyDisplay: 'code',
   }).format(cents / 100);
 }

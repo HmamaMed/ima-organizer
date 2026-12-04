@@ -6,7 +6,6 @@ export function isSameLocalDay(isoA: string, isoB: string): boolean {
 }
 
 export interface WeekdayPip {
-  label: string;
   date: Date;
   isToday: boolean;
   hasLog: boolean;
@@ -28,7 +27,6 @@ export function buildWeekdayStrip(completedAtDates: string[]): WeekdayPip[] {
     day.setDate(monday.getDate() + i);
     const dayIso = day.toISOString();
     return {
-      label: day.toLocaleDateString(undefined, { weekday: 'narrow' }),
       date: day,
       isToday: isSameLocalDay(dayIso, today.toISOString()),
       hasLog: completedAtDates.some((iso) => isSameLocalDay(iso, dayIso)),

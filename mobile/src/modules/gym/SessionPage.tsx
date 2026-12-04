@@ -1,3 +1,4 @@
+import { useI18n } from '../../shared/i18n';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { IonIcon, IonPage, IonToast, useIonViewWillEnter } from '@ionic/react';
 import { useHistory, useParams } from 'react-router-dom';
@@ -40,6 +41,7 @@ const FINISH_LINES = [
  * the last one logs the day and throws confetti.
  */
 export default function SessionPage() {
+  const { language, t } = useI18n();
   const { dayId } = useParams<{ dayId: string }>();
   const { token, user } = useAuth();
   const history = useHistory();
@@ -178,29 +180,29 @@ export default function SessionPage() {
 
   return (
     <IonPage>
-      <BrandHeader icon={barbellOutline} title="Gym Coach" accent="gold" showBack backTo="/gym" />
+      <BrandHeader icon={barbellOutline} title={t("Gym Coach")} accent="gold" showBack backTo="/gym" />
 
       <AppScreen
-        title={day?.label ?? 'Your session.'}
-        eyebrow="Gym Coach"
-        subtitle="One movement at a time."
+        title={day?.label ?? t("Your session.")}
+        eyebrow={t("Gym Coach")}
+        subtitle={t("One movement at a time.")}
       >
-        {loading && !day && <FeedbackState kind="loading" heading="Finding your session…" />}
+        {loading && !day && <FeedbackState kind="loading" heading={t("Finding your session…")} />}
         {error && <FeedbackState kind="failure" heading={error} onRetry={load} />}
         {day && (
           <div className="session">
             <div className="session-progress">
               <p className="session-progress__label">
-                <span>{total > 0 ? `${doneCount} of ${total} exercises` : 'No exercises yet'}</span>
-                <span>{total > 0 ? `${Math.round((doneCount / total) * 100)}%` : ''}</span>
+                <span>{total > 0 ? t(total === 1 ? "{done} of {total} exercise" : "{done} of {total} exercises", { done: doneCount, total }) : t("No exercises yet")}</span>
+                <span>{total > 0 ? new Intl.NumberFormat(language, { style: 'percent' }).format(doneCount / total) : ''}</span>
               </p>
-              <progress value={doneCount} max={total || 1} aria-label="Exercises checked" />
+              <progress value={doneCount} max={total || 1} aria-label={t("Exercises checked")} />
             </div>
             {total === 0 && (
               <FeedbackState
                 kind="empty"
-                heading="This session is still being written."
-                detail="There are no exercises to complete yet."
+                heading={t("This session is still being written.")}
+                detail={t("There are no exercises to complete yet.")}
               />
             )}
 
@@ -219,9 +221,7 @@ export default function SessionPage() {
                       onClick={() => toggle(item)}
                       disabled={pending || loading}
                       aria-label={
-                        on
-                          ? `Mark ${item.exercise.name} not done`
-                          : `Mark ${item.exercise.name} done`
+                        t(on ? "Mark {name} not done" : "Mark {name} done", { name: item.exercise.name })
                       }
                       aria-pressed={on}
                     >
@@ -236,7 +236,7 @@ export default function SessionPage() {
                           <>
                             {' · '}
                             <IonIcon icon={timerOutline} className="ex-row__meta-icon" />
-                            {item.restSeconds}s
+                            {t("{seconds} s", { seconds: item.restSeconds })}
                           </>
                         )}
                       </span>
@@ -247,7 +247,7 @@ export default function SessionPage() {
                       type="button"
                       className="ex-row__info"
                       onClick={() => setDetail(item)}
-                      aria-label={`How to do ${item.exercise.name}`}
+                      aria-label={t("How to do {name}", { name: item.exercise.name })}
                     >
                       <IonIcon icon={informationCircleOutline} />
                     </button>
@@ -256,22 +256,22 @@ export default function SessionPage() {
               })}
             </div>
 
-            {pending && <FeedbackState kind="loading" heading="Saving your progress…" />}
+            {pending && <FeedbackState kind="loading" heading={t("Saving your progress…")} />}
             {completionError && (
               <FeedbackState
                 kind="failure"
-                heading="Your checks are saved. The session could not be logged."
-                detail="Try again to record your completed session."
+                heading={t("Your checks are saved. The session could not be logged.")}
+                detail={t("Try again to record your completed session.")}
               />
             )}
             {total > 0 && doneCount === total && !loggedToday && !pending && (
-              <AppButton onClick={retryCompletion}>Save completed session</AppButton>
+              <AppButton onClick={retryCompletion}>{t("Save completed session")}</AppButton>
             )}
             {loggedToday && (
               <FeedbackState
                 kind="success"
-                heading="Session saved for today."
-                detail="You showed up. That counts."
+                heading={t("Session saved for today.")}
+                detail={t("You showed up. That counts.")}
               />
             )}
             {loggedToday && (
@@ -280,7 +280,7 @@ export default function SessionPage() {
                 className="session__finish"
                 onClick={() => history.push('/gym')}
               >
-                Back to the plan
+                {t("Back to the plan")}
               </button>
             )}
           </div>
@@ -293,11 +293,11 @@ export default function SessionPage() {
         onClose={() => setDetail(null)}
       />
 
-      <Celebration show={celebrating} message={finishLine} onDone={() => setCelebrating(false)} />
+      <Celebration show={celebrating} message={t(finishLine)} onDone={() => setCelebrating(false)} />
 
       <IonToast
         isOpen={!!toast}
-        message={toast ?? ''}
+        message={toast ? t(toast) : ''}
         duration={2500}
         onDidDismiss={() => setToast(null)}
       />

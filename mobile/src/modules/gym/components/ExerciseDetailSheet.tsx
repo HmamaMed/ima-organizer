@@ -1,3 +1,4 @@
+import { useI18n } from '../../../shared/i18n';
 import { IonContent, IonIcon, IonModal } from '@ionic/react';
 import { closeOutline, playCircleOutline, timerOutline, repeatOutline } from 'ionicons/icons';
 import type { DayExercise, LibraryExercise } from '../gymApi';
@@ -20,6 +21,7 @@ export default function ExerciseDetailSheet({
   prescription,
   onClose,
 }: ExerciseDetailSheetProps) {
+  const { t } = useI18n();
   return (
     <IonModal
       isOpen={!!exercise}
@@ -30,7 +32,7 @@ export default function ExerciseDetailSheet({
       {exercise && (
         <IonContent>
           <div className="ex-sheet">
-            <button type="button" className="ex-sheet__close" onClick={onClose} aria-label="Close">
+            <button type="button" className="ex-sheet__close" onClick={onClose} aria-label={t("Close")}>
               <IonIcon icon={closeOutline} />
             </button>
 
@@ -53,7 +55,7 @@ export default function ExerciseDetailSheet({
                   {prescription.restSeconds != null && (
                     <div className="ex-sheet__stat">
                       <IonIcon icon={timerOutline} />
-                      <span>{prescription.restSeconds}s rest</span>
+                      <span>{t("{seconds} s rest", { seconds: prescription.restSeconds })}</span>
                     </div>
                   )}
                 </div>
@@ -70,7 +72,7 @@ export default function ExerciseDetailSheet({
                   target="_blank"
                   rel="noreferrer"
                 >
-                  <IonIcon icon={playCircleOutline} /> Watch the demo
+                  <IonIcon icon={playCircleOutline} /> {t("Watch the demo")}
                 </a>
               )}
             </div>

@@ -35,7 +35,8 @@ export default function CoupleAccountPage() {
   const [report, setReport] = useState('');
   const [reportKind, setReportKind] = useState<'PROBLEM' | 'UNWANTED_PARTNER'>('PROBLEM');
   const [working, setWorking] = useState<string | null>(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<ApiError | string>('');
+  const errorMessage = error instanceof ApiError ? error.localizedMessage : t(error);
   const [message, setMessage] = useState('');
   const pending = useRef(false);
   const busy = working !== null;
@@ -51,7 +52,7 @@ export default function CoupleAccountPage() {
     if (pending.current) return;
     pending.current = true; setWorking(key); setError(''); setMessage('');
     try { await task(); }
-    catch (failure) { setError(failure instanceof ApiError ? failure.message : t('Connexion impossible. Réessayez.')); }
+    catch (failure) { setError(failure instanceof ApiError ? failure : 'Connexion impossible. Réessayez.'); }
     finally { pending.current = false; setWorking(null); }
   }
   return <IonPage lang={getLanguage()}>
@@ -64,7 +65,7 @@ export default function CoupleAccountPage() {
       <AccountSection title={t('Mes informations')} description={t('Prénom et fuseau horaire')} icon={personOutline}>
         <form className="couple-form" onSubmit={event => { event.preventDefault(); void perform('profile', async () => {
           await apiRequest('/api/identity/me', { token, method: 'PUT', body: { name, locale: getLanguage(), timeZone: zone } });
-          await refreshState(); setMessage(t('Compte mis à jour.'));
+          await refreshState(); setMessage('Compte mis à jour.');
         }); }}>
           <fieldset className="account-fields couple-form" disabled={busy}>
             <label>{t('Votre prénom')}<input autoComplete="given-name" required maxLength={100} value={name} onChange={event => setName(event.target.value)} /></label>
@@ -77,7 +78,7 @@ export default function CoupleAccountPage() {
       </AccountSection>
       <AccountSection title={t('Mes notifications')} description={t('Messages, moments et aperçus')} icon={notificationsOutline}>
         <form className="couple-form" onSubmit={event => { event.preventDefault(); if (!preferencesReady) return; void perform('preferences', async () => {
-          await apiRequest('/api/inbox/preferences', { token, method: 'PUT', body: preferences }); setMessage(t('Préférences enregistrées.'));
+          await apiRequest('/api/inbox/preferences', { token, method: 'PUT', body: preferences }); setMessage('Préférences enregistrées.');
         }); }}>
           {preferencesError && <FeedbackState kind="failure" heading={t('Impossible de charger vos préférences.')} onRetry={() => setPreferencesVersion(value => value + 1)} />}
           {!preferencesReady && !preferencesError && <FeedbackState kind="loading" heading={t('Chargement…')} />}
@@ -108,7 +109,7 @@ export default function CoupleAccountPage() {
           const data = await apiRequest('/api/privacy/export', { token });
           const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
           const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'between-us-export.json'; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-          setMessage(t('Export préparé. Gardez ce fichier dans un endroit privé.'));
+          setMessage('Export préparé. Gardez ce fichier dans un endroit privé.');
         }); }}>{t('Exporter mes contributions')}</AppButton>
         {!deletion && <button className="account-text-button account-text-button--danger" type="button" disabled={busy} onClick={() => setDeletion(true)}>{t('Supprimer mon compte')}</button>}
         {deletion && <form className="couple-form account-danger" onSubmit={event => { event.preventDefault(); void perform('delete', async () => {
@@ -125,7 +126,7 @@ export default function CoupleAccountPage() {
       <AccountSection title={t('Aide et signalement')} description={t('Un problème ou une question ?')} icon={helpCircleOutline}>
         <form className="couple-form" onSubmit={event => { event.preventDefault(); void perform('report', async () => {
           if (reportKind === 'UNWANTED_PARTNER') await apiRequest('/api/identity/reauthenticate', { token, method: 'POST', body: { password } });
-          await apiRequest('/api/privacy/reports', { token, method: 'POST', body: { kind: reportKind, message: report } }); setReport(''); await refreshState(); setMessage(t('Signalement enregistré.'));
+          await apiRequest('/api/privacy/reports', { token, method: 'POST', body: { kind: reportKind, message: report } }); setReport(''); await refreshState(); setMessage('Signalement enregistré.');
         }); }}>
           <fieldset className="account-fields couple-form" disabled={busy}>
             <label>{t('Votre demande')}<select value={reportKind} onChange={event => setReportKind(event.target.value as typeof reportKind)}><option value="PROBLEM">{t('Signaler un problème')}</option><option value="UNWANTED_PARTNER">{t('Signaler et arrêter les échanges avec mon partenaire')}</option></select></label>
@@ -142,6 +143,6 @@ export default function CoupleAccountPage() {
       </AccountSection>
       <Link className="couple-settings-link" to={{ pathname: '/privacy', state: { privacyReturnTo: '/profile' } }}><IonIcon icon={shieldCheckmarkOutline} aria-hidden="true" /><span><strong>{t('Confidentialité')}</strong><span>{t('Votre espace et vos données')}</span></span><IonIcon icon={chevronForwardOutline} aria-hidden="true" /></Link>
     </AppScreen>
-    <IonToast isOpen={!!error || !!message} message={t(error || message)} duration={error ? 0 : 3500} buttons={[{ text: t('Fermer'), role: 'cancel' }]} onDidDismiss={() => { setError(''); setMessage(''); }} />
+    <IonToast isOpen={!!error || !!message} message={errorMessage || t(message)} duration={error ? 0 : 3500} buttons={[{ text: t('Fermer'), role: 'cancel' }]} onDidDismiss={() => { setError(''); setMessage(''); }} />
   </IonPage>;
 }

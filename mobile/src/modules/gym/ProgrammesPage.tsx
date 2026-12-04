@@ -1,3 +1,4 @@
+import { useI18n } from '../../shared/i18n';
 import { useCallback, useState } from 'react';
 import {
   IonContent,
@@ -35,6 +36,7 @@ import './gym.css';
 
 /** Owner-only: every programme ever built, and which one she's currently on. */
 export default function ProgrammesPage() {
+  const { t } = useI18n();
   const { token } = useAuth();
   const history = useHistory();
 
@@ -81,7 +83,7 @@ export default function ProgrammesPage() {
       setDescription('');
       history.push(`/gym/programmes/${created.id}`);
     } catch {
-      setToast('Could not create that programme.');
+      setToast(t("Could not create that programme."));
     } finally {
       setSaving(false);
     }
@@ -96,10 +98,10 @@ export default function ProgrammesPage() {
         description: programme.description,
         active: true,
       });
-      setToast(`“${programme.name}” is now the shared plan.`);
+      setToast(t("“{name}” is now the shared plan.", { name: programme.name }));
       await load();
     } catch {
-      setToast('Could not switch the active programme.');
+      setToast(t("Could not switch the active programme."));
     } finally {
       setMutating(false);
     }
@@ -112,10 +114,10 @@ export default function ProgrammesPage() {
       await deleteProgramme(token, programme.id);
       setMutating(false);
       setDeleteTarget(null);
-      setToast(`Deleted “${programme.name}”.`);
+      setToast(t("Deleted “{name}”.", { name: programme.name }));
       await load();
     } catch {
-      setToast('Could not delete that programme.');
+      setToast(t("Could not delete that programme."));
     } finally {
       setMutating(false);
     }
@@ -124,24 +126,24 @@ export default function ProgrammesPage() {
 
   return (
     <IonPage>
-      <BrandHeader icon={listOutline} title="Programmes" accent="gold" showBack backTo="/gym" />
+      <BrandHeader icon={listOutline} title={t("Programmes")} accent="gold" showBack backTo="/gym" />
 
       <AppScreen
-        title="Your programmes."
-        eyebrow="Gym Coach"
-        subtitle="Build a routine that feels right."
+        title={t("Your programmes.")}
+        eyebrow={t("Gym Coach")}
+        subtitle={t("Build a routine that feels right.")}
       >
-        {loading && !loaded && <FeedbackState kind="loading" heading="Finding your programmes…" />}
+        {loading && !loaded && <FeedbackState kind="loading" heading={t("Finding your programmes…")} />}
         {error && <FeedbackState kind="failure" heading={error} onRetry={load} />}
         {loaded && (
           <div className="programmes">
             <button type="button" className="primary-cta" onClick={() => setCreating(true)}>
-              <IonIcon icon={addOutline} /> New programme
+              <IonIcon icon={addOutline} /> {t("New programme")}
             </button>
 
             {programmes.length === 0 ? (
               <p className="empty-state">
-                No programmes yet. Create one, then fill its days from your exercise library.
+                {t("No programmes yet. Create one, then fill its days from your exercise library.")}
               </p>
             ) : (
               <div className="programme-list">
@@ -157,8 +159,8 @@ export default function ProgrammesPage() {
                     >
                       <span className="prog-card__name font-display">{programme.name}</span>
                       <span className="prog-card__meta">
-                        {programme.days.length} session{programme.days.length === 1 ? '' : 's'}
-                        {programme.active && ' · active programme'}
+                        {t(programme.days.length === 1 ? "{count} session" : "{count} sessions", { count: programme.days.length })}
+                        {programme.active && ` · ${t("active programme")}`}
                       </span>
                       <IonIcon icon={chevronForwardOutline} className="prog-card__chevron" />
                     </button>
@@ -166,7 +168,7 @@ export default function ProgrammesPage() {
                     <div className="prog-card__actions">
                       {programme.active ? (
                         <span className="prog-card__badge">
-                          <IonIcon icon={checkmarkCircle} /> Active
+                          <IonIcon icon={checkmarkCircle} /> {t("Active")}
                         </span>
                       ) : (
                         <button
@@ -175,13 +177,13 @@ export default function ProgrammesPage() {
                           disabled={mutating}
                           onClick={() => activate(programme)}
                         >
-                          Make active
+                          {t("Make active")}
                         </button>
                       )}
                       <button
                         type="button"
                         className="prog-card__delete"
-                        aria-label={`Delete ${programme.name}`}
+                        aria-label={t("Delete {v0}", { v0: programme.name })}
                         disabled={mutating}
                         onClick={() => setDeleteTarget(programme)}
                       >
@@ -206,18 +208,18 @@ export default function ProgrammesPage() {
                   className="picker__close"
                   onClick={() => setCreating(false)}
                   disabled={saving}
-                  aria-label="Cancel"
+                  aria-label={t("Cancel")}
                 >
                   <IonIcon icon={closeOutline} />
                 </button>
-                <span className="picker__title font-display">New programme</span>
+                <span className="picker__title font-display">{t("New programme")}</span>
                 <button
                   type="button"
                   className="picker__done"
                   disabled={name.trim() === '' || saving}
                   onClick={create}
                 >
-                  {saving ? 'Creating…' : 'Create'}
+                  {saving ? t("Creating…") : t("Create")}
                 </button>
               </div>
             </IonToolbar>
@@ -226,22 +228,22 @@ export default function ProgrammesPage() {
           <IonContent>
             <div className="ex-form__body">
               <label className="field">
-                <span className="field__label">Name</span>
+                <span className="field__label">{t("Name")}</span>
                 <IonInput
                   className="field__input"
-                  aria-label="Programme name"
+                  aria-label={t("Programme name")}
                   value={name}
-                  placeholder="October — Glow up"
+                  placeholder={t("October — Glow up")}
                   onIonInput={(e) => setName(String(e.detail.value ?? ''))}
                 />
               </label>
               <label className="field">
-                <span className="field__label">Description (optional)</span>
+                <span className="field__label">{t("Description (optional)")}</span>
                 <IonInput
                   className="field__input"
-                  aria-label="Description (optional)"
+                  aria-label={t("Description (optional)")}
                   value={description}
-                  placeholder="Three easy sessions a week"
+                  placeholder={t("Three easy sessions a week")}
                   onIonInput={(e) => setDescription(String(e.detail.value ?? ''))}
                 />
               </label>
@@ -252,9 +254,9 @@ export default function ProgrammesPage() {
 
       <ConfirmSheet
         open={!!deleteTarget}
-        title="Delete this programme?"
-        detail="Deleting the active programme promotes the newest remaining programme, if one exists. Its sessions will also be removed."
-        confirmLabel="Delete programme"
+        title={t("Delete this programme?")}
+        detail={t("Deleting the active programme promotes the newest remaining programme, if one exists. Its sessions will also be removed.")}
+        confirmLabel={t("Delete programme")}
         busy={mutating}
         onConfirm={() => {
           if (deleteTarget) void remove(deleteTarget);

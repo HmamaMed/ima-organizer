@@ -1,4 +1,5 @@
 import { t, useI18n, getLanguage } from "../../shared/i18n";
+import { ApiError } from '../../shared/api/client';
 import { useCallback, useRef, useState, type FormEvent } from 'react';
 import {
   IonContent, IonIcon, IonModal, IonPage, IonRefresher, IonRefresherContent,
@@ -49,7 +50,7 @@ function BirthdayEditor({ entry, token, onSaved, onClose, onBusyChange }: {
       const saved = await saveBirthday(token, { label: label.trim(), month: Number(month), day: Number(day), timeZone }, entry?.id);
       onSaved(saved);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t("Could not save this birthday. Please try again."));
+      setError(cause instanceof ApiError ? cause.message : t("Could not save this birthday. Please try again."));
     } finally { pending.current = false; setBusy(false); onBusyChange(false); }
   }
 

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n';
 import { apiRequest } from '../../shared/api/client';
 
 export type MuscleGroup =
@@ -20,7 +21,7 @@ export const MUSCLE_GROUPS: { value: MuscleGroup; label: string }[] = [
 ];
 
 export function muscleGroupLabel(group: MuscleGroup): string {
-  return MUSCLE_GROUPS.find((g) => g.value === group)?.label ?? group;
+  return t(MUSCLE_GROUPS.find((g) => g.value === group)?.label ?? group);
 }
 
 /** The reusable "what" — how the movement is performed. No sets/reps here. */

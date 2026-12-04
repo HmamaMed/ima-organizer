@@ -30,12 +30,13 @@ export default function CouplesAccessPage({ action, actionToken, onActionDone }:
   const [name, setName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<ApiError | string>('');
+  const errorMessage = error instanceof ApiError ? error.localizedMessage : t(error);
   const [message, setMessage] = useState('');
 
   useEffect(() => {
     if (!deletionRequested) return;
-    setMessage(t("Demande de suppression enregistrée. Vos connexions ont été révoquées. La suppression de vos données se poursuivra automatiquement."));
+    setMessage("Demande de suppression enregistrée. Vos connexions ont été révoquées. La suppression de vos données se poursuivra automatiquement.");
     // Consume the receipt so reload, registration and subsequent sign-ins start normally.
     history.replace('/home');
   }, [deletionRequested, history]);
@@ -57,7 +58,7 @@ export default function CouplesAccessPage({ action, actionToken, onActionDone }:
     setError('');
     setMessage('');
     try { await task(); }
-    catch (failure) { setError(failure instanceof ApiError ? failure.message : t("Connexion impossible. Réessayez.")); }
+    catch (failure) { setError(failure instanceof ApiError ? failure : "Connexion impossible. Réessayez."); }
     finally { setBusy(false); }
   }
 
@@ -71,7 +72,7 @@ export default function CouplesAccessPage({ action, actionToken, onActionDone }:
         });
         onActionDone();
         setPassword('');
-        setMessage(action === 'verify' ? t("Adresse confirmée. Vous pouvez vous connecter.") : t("Mot de passe modifié. Reconnectez-vous."));
+        setMessage(action === 'verify' ? "Adresse confirmée. Vous pouvez vous connecter." : "Mot de passe modifié. Reconnectez-vous.");
         if (user) {
           if (action === 'reset') await logout();
           else await refreshState();
@@ -80,7 +81,7 @@ export default function CouplesAccessPage({ action, actionToken, onActionDone }:
         await login(email, password);
       } else if (mode === 'register') {
         if (!access.registrationEnabled) {
-          setMessage(t("La création de compte n’est pas encore ouverte. Aucun compte n’a été créé."));
+          setMessage("La création de compte n’est pas encore ouverte. Aucun compte n’a été créé.");
           return;
         }
         await apiRequest('/api/identity/register', {
@@ -89,14 +90,14 @@ export default function CouplesAccessPage({ action, actionToken, onActionDone }:
         });
         setMode('login');
         setPassword('');
-        setMessage(t("Consultez votre boîte e-mail pour confirmer votre compte, puis connectez-vous."));
+        setMessage("Consultez votre boîte e-mail pour confirmer votre compte, puis connectez-vous.");
       } else {
         if (!access.emailEnabled) {
-          setMessage(t("La récupération par e-mail n’est pas encore disponible. Aucun e-mail n’a été envoyé."));
+          setMessage("La récupération par e-mail n’est pas encore disponible. Aucun e-mail n’a été envoyé.");
           return;
         }
         await apiRequest('/api/identity/password-email', { method: 'POST', body: { email } });
-        setMessage(t("Si un compte correspond, un lien de réinitialisation vous sera envoyé."));
+        setMessage("Si un compte correspond, un lien de réinitialisation vous sera envoyé.");
       }
     });
   }
@@ -145,7 +146,7 @@ export default function CouplesAccessPage({ action, actionToken, onActionDone }:
               <p>{t("Un lien vous attend dans la boîte de") + " "}{user.email}{t(". Vérifiez aussi les courriers indésirables.")}</p>
               <AppButton busy={busy} onClick={() => { void perform(async () => {
                 await apiRequest('/api/identity/verification-email', { method: 'POST', body: { email: user.email } });
-                setMessage(t("Un nouveau lien a été demandé."));
+                setMessage("Un nouveau lien a été demandé.");
               }); }}>{t("Renvoyer le lien")}</AppButton>
               <AppButton variant="secondary" onClick={() => { void refreshState(); }}>{t("J’ai confirmé mon adresse")}</AppButton>
               <AppButton variant="quiet" onClick={() => { void logout(); }}>{t("Changer de compte")}</AppButton>
@@ -173,7 +174,7 @@ export default function CouplesAccessPage({ action, actionToken, onActionDone }:
                   <label htmlFor="access-email">{t("Adresse e-mail")}</label>
                   <div className="couple-access__input">
                     <IonIcon icon={mailOutline} aria-hidden="true" />
-                    <input id="access-email" type="email" inputMode="email" autoComplete={mode === 'login' ? 'username' : 'email'} autoCapitalize="none" spellCheck={false} value={email} onChange={e => setEmail(e.target.value)} required maxLength={320} placeholder="vous@exemple.com" />
+                    <input id="access-email" type="email" inputMode="email" autoComplete={mode === 'login' ? 'username' : 'email'} autoCapitalize="none" spellCheck={false} value={email} onChange={e => setEmail(e.target.value)} required maxLength={320} placeholder={t("vous@exemple.com")} />
                   </div>
                 </div>
               )}
@@ -188,8 +189,8 @@ export default function CouplesAccessPage({ action, actionToken, onActionDone }:
                   {(action === 'reset' || mode === 'register') && <small id="access-password-hint">{t("Au moins 12 caractères.")}</small>}
                 </div>
               )}
-              {error && <p className="couple-error" role="alert">{error}</p>}
-              {message && <p className="couple-message" role="status">{message}</p>}
+              {error && <p className="couple-error" role="alert">{errorMessage}</p>}
+              {message && <p className="couple-message" role="status">{t(message)}</p>}
               <AppButton type="submit" busy={busy} aria-describedby={unavailable ? 'access-availability' : undefined}>
                 {action === 'verify' ? t("Confirmer mon adresse") : action === 'reset' ? t("Enregistrer le mot de passe") : mode === 'register' ? t("Créer mon compte") : mode === 'forgot' ? t("Recevoir un lien") : t("Entrer dans mon espace")}
               </AppButton>
@@ -203,7 +204,7 @@ export default function CouplesAccessPage({ action, actionToken, onActionDone }:
               ) : <AppButton variant="quiet" onClick={onActionDone}>{t("Retour à la connexion")}</AppButton>}
             </form>
           )}
-          {(verificationNeeded || action && !access.emailEnabled) && <>{error && <p className="couple-error" role="alert">{error}</p>}{message && <p className="couple-message" role="status">{message}</p>}</>}
+          {(verificationNeeded || action && !access.emailEnabled) && <>{error && <p className="couple-error" role="alert">{errorMessage}</p>}{message && <p className="couple-message" role="status">{t(message)}</p>}</>}
           <footer className="couple-access__footer">
             <LanguageSwitcher compact />
             <Link className="couple-privacy-link" to={{ pathname: '/privacy', state: { privacyReturnTo: location.pathname === '/delete-account' && !deletionRequested ? '/delete-account' : '/' } }}>{t("Votre espace et vos données")}</Link>

@@ -1,4 +1,5 @@
 import { t, useI18n } from "../../shared/i18n";
+import { ApiError } from '../../shared/api/client';
 import { useRef, useState, type FormEvent } from 'react';
 import { IonIcon } from '@ionic/react';
 import { addOutline, trashOutline } from 'ionicons/icons';
@@ -32,7 +33,7 @@ export default function RecipeEditor({ entry, token, onSaved, onClose, onBusyCha
       onSaved(await saveRecipe(token, { title: title.trim(), status, servings: Number(servings), minutes: minutes ? Number(minutes) : null,
         ingredients: ingredients.map(item => ({ name: item.name.trim(), amount: item.amount.trim() || null })),
         steps: steps.map(item => item.text.trim()), tips: tips.trim() || null }, entry?.id));
-    } catch (cause) { setError(cause instanceof Error ? cause.message : t("Impossible d’enregistrer la recette. Réessayez.")); }
+    } catch (cause) { setError(cause instanceof ApiError ? cause.message : t("Impossible d’enregistrer la recette. Réessayez.")); }
     finally { pending.current = false; setBusy(false); onBusyChange(false); }
   }
   return <NotebookEditorFrame title={entry ? t("La recette, à votre façon.") : t("Qu’est-ce qu’on cuisine ?")} titleId="recipe-editor-title" eyebrow={t("Notre carnet de cuisine")}

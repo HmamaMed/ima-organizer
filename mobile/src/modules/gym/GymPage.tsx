@@ -1,3 +1,4 @@
+import { useI18n } from '../../shared/i18n';
 import { useCallback, useState } from 'react';
 import { IonIcon, IonPage, useIonViewWillEnter } from '@ionic/react';
 import { useHistory } from 'react-router-dom';
@@ -33,20 +34,21 @@ import './gym.css';
 import gymEmpty from '../../assets/empty-states/gym.svg';
 
 function WeekStrip({ logs }: { logs: WorkoutLog[] }) {
+  const { language, t } = useI18n();
   const days = buildWeekdayStrip(logs.map((l) => l.completedAt));
   return (
-    <div className="days-strip" aria-label="This week">
+    <div className="days-strip" aria-label={t("This week")}>
       {days.map((day, i) => (
         <div
           key={i}
-          aria-label={`${day.date.toLocaleDateString(undefined, {
+          aria-label={`${day.date.toLocaleDateString(language, {
             weekday: 'long',
             month: 'short',
             day: 'numeric',
-          })}${day.isToday ? ', today' : ''}, ${day.hasLog ? 'session completed' : 'no session logged'}`}
+          })}${day.isToday ? `, ${t('Today')}` : ''}, ${t(day.hasLog ? 'Session completed' : 'No session')}`}
           className={`day-pip ${day.isToday ? 'day-pip--today' : ''} ${day.hasLog ? 'day-pip--done' : ''}`}
         >
-          <span>{day.label}</span>
+          <span>{day.date.toLocaleDateString(language, { weekday: 'narrow' })}</span>
           <span>{day.hasLog ? '✓' : day.date.getDate()}</span>
         </div>
       ))}
@@ -55,6 +57,7 @@ function WeekStrip({ logs }: { logs: WorkoutLog[] }) {
 }
 
 export default function GymPage() {
+  const { language, t } = useI18n();
   const { token, user } = useAuth();
   const history = useHistory();
 
@@ -107,7 +110,7 @@ export default function GymPage() {
     const latest = forDay.reduce((best, log) =>
       new Date(log.completedAt) > new Date(best.completedAt) ? log : best,
     );
-    return new Date(latest.completedAt).toLocaleDateString(undefined, {
+    return new Date(latest.completedAt).toLocaleDateString(language, {
       month: 'short',
       day: 'numeric',
     });
@@ -115,19 +118,19 @@ export default function GymPage() {
 
   return (
     <IonPage>
-      <BrandHeader icon={barbellOutline} title="Gym Coach" accent="gold" showBack />
+      <BrandHeader icon={barbellOutline} title={t("Gym Coach")} accent="gold" showBack />
 
       <AppScreen
-        title="Your little strength ritual."
-        eyebrow="Gym Coach"
-        subtitle="One step at a time. At your own pace."
+        title={t("Your little strength ritual.")}
+        eyebrow={t("Gym Coach")}
+        subtitle={t("One step at a time. At your own pace.")}
       >
-        {loading && !loaded && <FeedbackState kind="loading" heading="Finding your plan…" />}
+        {loading && !loaded && <FeedbackState kind="loading" heading={t("Finding your plan…")} />}
         {error && (
           <FeedbackState
             kind="failure"
             heading={error}
-            detail={loaded ? 'Your previous plan is still here.' : undefined}
+            detail={loaded ? t("Your previous plan is still here.") : undefined}
             onRetry={load}
           />
         )}
@@ -140,7 +143,7 @@ export default function GymPage() {
                 onClick={() => history.push('/gym/exercises')}
               >
                 <IonIcon icon={libraryOutline} />
-                <span>Exercises</span>
+                <span>{t("Exercises")}</span>
               </button>
               <button
                 type="button"
@@ -148,21 +151,20 @@ export default function GymPage() {
                 onClick={() => history.push('/gym/programmes')}
               >
                 <IonIcon icon={listOutline} />
-                <span>Programmes</span>
+                <span>{t("Programmes")}</span>
               </button>
             </div>
 
             {programme ? (
               <>
                 <div className="gym-programme">
-                  <p className="lo-eyebrow">Your active programme</p>
+                  <p className="lo-eyebrow">{t("Your active programme")}</p>
                   <p className="gym-programme__name font-display">{programme.name}</p>
                   {programme.description && (
                     <p className="gym-programme__desc">{programme.description}</p>
                   )}
                   <p className="gym-programme__desc">
-                    {programme.days.length} session{programme.days.length === 1 ? '' : 's'} · Your
-                    own pace
+                    {t(programme.days.length === 1 ? "{count} session" : "{count} sessions", { count: programme.days.length })} · {t("Your own pace")}
                   </p>
                   {programme.days.length > 0 && (
                     <AppButton
@@ -171,18 +173,18 @@ export default function GymPage() {
                         document.getElementById('gym-sessions')?.scrollIntoView({ block: 'start' })
                       }
                     >
-                      Choose a session
+                      {t("Choose a session")}
                     </AppButton>
                   )}
                 </div>
 
                 {programme.days.length === 0 ? (
                   <p className="empty-state">
-                    This programme has no sessions yet. Open Programmes to add one.
+                    {t("This programme has no sessions yet. Open Programmes to add one.")}
                   </p>
                 ) : (
                   <div id="gym-sessions">
-                    <h2 className="lo-section-heading">Your sessions</h2>
+                    <h2 className="lo-section-heading">{t("Your sessions")}</h2>
                     <div className="day-cards">
                       {programme.days.map((day) => {
                         const done = doneTodayDayIds.has(day.id);
@@ -200,10 +202,9 @@ export default function GymPage() {
                             <div className="day-card__main">
                               <span className="day-card__label font-display">{day.label}</span>
                               <span className="day-card__meta">
-                                {day.exercises.length} exercise
-                                {day.exercises.length === 1 ? '' : 's'}
-                                {inProgress && ` · ${ticked} done`}
-                                {!inProgress && !done && lastDone && ` · last ${lastDone}`}
+                                {t(day.exercises.length === 1 ? "{count} exercise" : "{count} exercises", { count: day.exercises.length })}
+                                {inProgress && ` · ${t("{count} done", { count: ticked })}`}
+                                {!inProgress && !done && lastDone && ` · ${t("last {date}", { date: lastDone })}`}
                               </span>
                             </div>
                             {done ? (
@@ -222,20 +223,20 @@ export default function GymPage() {
               <div className="gym-empty">
                 <img className="gym-empty__illustration" src={gymEmpty} alt="" aria-hidden="true" />
                 <p className="gym-empty__text">
-                  Create a programme to plan your sessions.
+                  {t("Create a programme to plan your sessions.")}
                 </p>
                 <button
                   type="button"
                   className="gym-empty__cta"
                   onClick={() => history.push('/gym/programmes')}
                 >
-                  <IonIcon icon={addCircleOutline} /> Create a programme
+                  <IonIcon icon={addCircleOutline} /> {t("Create a programme")}
                 </button>
               </div>
             )}
 
             <div className="gym-hero">
-              <h2 className="progress__heading">Your week</h2>
+              <h2 className="progress__heading">{t("Your week")}</h2>
               <button
                 type="button"
                 className="gym-hero__streak"
@@ -244,7 +245,7 @@ export default function GymPage() {
                 <span className="gym-hero__flame">{streak > 0 ? '🔥' : '🌱'}</span>
                 <span className="gym-hero__streak-text">
                   <span className="gym-hero__streak-num font-display">{streak}</span>
-                  <span className="gym-hero__streak-label">day streak</span>
+                  <span className="gym-hero__streak-label">{t(streak === 1 ? "consecutive day" : "consecutive days")}</span>
                 </span>
                 <IonIcon icon={chevronForwardOutline} className="gym-hero__chevron" />
               </button>
@@ -257,7 +258,7 @@ export default function GymPage() {
               onClick={() => history.push('/gym/progress')}
             >
               <IonIcon icon={trendingUpOutline} />
-              See workout progress
+              {t("See workout progress")}
             </button>
           </div>
         )}

@@ -1,3 +1,4 @@
+import { useI18n } from '../../shared/i18n';
 import { useCallback, useState } from 'react';
 import { IonIcon, IonInput, IonPage, IonToast, useIonViewWillEnter } from '@ionic/react';
 import { useParams } from 'react-router-dom';
@@ -57,6 +58,7 @@ interface DraftDay {
 
 /** Owner-only: fill a programme's days with exercises from the library. */
 export default function ProgrammeEditorPage() {
+  const { t } = useI18n();
   const { programmeId } = useParams<{ programmeId: string }>();
   const { token } = useAuth();
 
@@ -212,9 +214,9 @@ export default function ProgrammeEditorPage() {
       }));
       await setDayExercises(token, day.id, payload);
       setDays((current) => current.map((d) => (d.id === day.id ? { ...d, dirty: false } : d)));
-      setToast(`Saved “${day.label}”.`);
+      setToast(t("Saved “{name}”.", { name: day.label }));
     } catch {
-      setToast('Could not save that session.');
+      setToast(t("Could not save that session."));
     } finally {
       setSavingDayId(null);
     }
@@ -225,7 +227,7 @@ export default function ProgrammeEditorPage() {
     setDayBusy(true);
     try {
       const added = await addDay(token, programme.id, {
-        label: `Day ${days.length + 1}`,
+        label: t("Day {number}", { number: days.length + 1 }),
         coachNote: null,
       });
       setDays((current) => [
@@ -239,7 +241,7 @@ export default function ProgrammeEditorPage() {
         },
       ]);
     } catch {
-      setToast('Could not add a session.');
+      setToast(t("Could not add a session."));
     } finally {
       setDayBusy(false);
     }
@@ -250,11 +252,11 @@ export default function ProgrammeEditorPage() {
     setDayBusy(true);
     try {
       await deleteDay(token, day.id);
-      setToast(`Removed “${day.label}”.`);
+      setToast(t("Removed “{name}”.", { name: day.label }));
       setDays((current) => current.filter((d) => d.id !== day.id));
       setDeleteTarget(null);
     } catch {
-      setToast('Could not remove that session.');
+      setToast(t("Could not remove that session."));
     } finally {
       setDayBusy(false);
     }
@@ -270,46 +272,45 @@ export default function ProgrammeEditorPage() {
     <IonPage>
       <BrandHeader
         icon={barbellOutline}
-        title="Gym Coach"
+        title={t("Gym Coach")}
         accent="gold"
         showBack
         backTo="/gym/programmes"
       />
 
       <AppScreen
-        title={programme?.name ?? 'Programme'}
-        eyebrow="Programme editor"
-        subtitle="Changes stay here until you save each session."
+        title={programme?.name ?? t("Programme")}
+        eyebrow={t("Programme editor")}
+        subtitle={t("Changes stay here until you save each session.")}
       >
         {loading && !programme && (
-          <FeedbackState kind="loading" heading="Finding your programme…" />
+          <FeedbackState kind="loading" heading={t("Finding your programme…")} />
         )}
         {error && <FeedbackState kind="failure" heading={error} onRetry={load} />}
         {programme && (
           <div className="editor">
             {library.length === 0 && (
               <p className="editor__hint">
-                Your exercise library is empty — add exercises first, then come back to build
-                sessions from them.
+                {t("Your exercise library is empty — add exercises first, then come back to build sessions from them.")}
               </p>
             )}
 
             {days.map((day) => (
               <fieldset key={day.id} className="edit-day" disabled={!!savingDayId || dayBusy}>
-                <legend className="lo-eyebrow">Session {days.indexOf(day) + 1}</legend>
+                <legend className="lo-eyebrow">{t("Session")} {days.indexOf(day) + 1}</legend>
                 <div className="edit-day__head">
                   <IonInput
                     className="edit-day__label"
                     value={day.label}
-                    label="Session name"
+                    label={t("Session name")}
                     labelPlacement="stacked"
-                    placeholder="Day 1 — Legs"
+                    placeholder={t("Day 1 — Legs")}
                     onIonInput={(e) => patchDay(day.id, { label: String(e.detail.value ?? '') })}
                   />
                   <button
                     type="button"
                     className="edit-day__delete"
-                    aria-label={`Delete ${day.label}`}
+                    aria-label={t("Delete {v0}", { v0: day.label })}
                     onClick={() => setDeleteTarget(day)}
                   >
                     <IonIcon icon={trashOutline} />
@@ -319,14 +320,14 @@ export default function ProgrammeEditorPage() {
                 <IonInput
                   className="edit-day__note"
                   value={day.coachNote}
-                  label="Coaching note (optional)"
+                  label={t("Coaching note (optional)")}
                   labelPlacement="stacked"
-                  placeholder="A note for this session"
+                  placeholder={t("A note for this session")}
                   onIonInput={(e) => patchDay(day.id, { coachNote: String(e.detail.value ?? '') })}
                 />
 
                 {day.exercises.length === 0 ? (
-                  <p className="edit-day__empty">No exercises yet.</p>
+                  <p className="edit-day__empty">{t("No exercises yet.")}</p>
                 ) : (
                   <div className="edit-day__list">
                     {day.exercises.map((ex, index) => (
@@ -334,15 +335,15 @@ export default function ProgrammeEditorPage() {
                         <button
                           type="button"
                           className="edit-ex__main"
-                          aria-label={`Edit prescription for ${ex.name}`}
+                          aria-label={t("Edit prescription for {name}", { name: ex.name })}
                           onClick={() => setEditing({ dayId: day.id, index })}
                         >
                           <span className="edit-ex__number">{index + 1}</span>
                           <span className="edit-ex__body">
                             <span className="edit-ex__name">{ex.name}</span>
                             <span className="edit-ex__prescription">
-                              {ex.sets} sets × {ex.reps}
-                              {ex.restSeconds == null ? '' : ` · ${ex.restSeconds}s rest`}
+                              {t(ex.sets === 1 ? "{count} set" : "{count} sets", { count: ex.sets })} × {ex.reps}
+                              {ex.restSeconds == null ? '' : ` · ${t("{seconds} s rest", { seconds: ex.restSeconds })}`}
                             </span>
                             {ex.note && <span className="edit-ex__prescription">{ex.note}</span>}
                           </span>
@@ -352,26 +353,26 @@ export default function ProgrammeEditorPage() {
                           <div className="edit-ex__order">
                             <button
                               type="button"
-                              aria-label={`Move ${ex.name} up`}
+                              aria-label={t("Move {name} up", { name: ex.name })}
                               disabled={index === 0}
                               onClick={() => moveExercise(day.id, index, -1)}
                             >
-                              <IonIcon icon={arrowUpOutline} /> Up
+                              <IonIcon icon={arrowUpOutline} /> {t("Up")}
                             </button>
                             <button
                               type="button"
-                              aria-label={`Move ${ex.name} down`}
+                              aria-label={t("Move {name} down", { name: ex.name })}
                               disabled={index === day.exercises.length - 1}
                               onClick={() => moveExercise(day.id, index, 1)}
                             >
-                              <IonIcon icon={arrowDownOutline} /> Down
+                              <IonIcon icon={arrowDownOutline} /> {t("Down")}
                             </button>
                             <button
                               type="button"
-                              aria-label={`Remove ${ex.name}`}
+                              aria-label={t("Remove {name}", { name: ex.name })}
                               onClick={() => removeExercise(day.id, index)}
                             >
-                              <IonIcon icon={closeOutline} /> Remove
+                              <IonIcon icon={closeOutline} /> {t("Remove")}
                             </button>
                           </div>
                         )}
@@ -386,7 +387,7 @@ export default function ProgrammeEditorPage() {
                     aria-pressed={ordering === day.id}
                     onClick={() => setOrdering(ordering === day.id ? null : day.id)}
                   >
-                    {ordering === day.id ? 'Done reordering' : 'Reorder or remove exercises'}
+                    {ordering === day.id ? t("Done reordering") : t("Reorder or remove exercises")}
                   </AppButton>
                 )}
                 <div className="edit-day__foot">
@@ -396,7 +397,7 @@ export default function ProgrammeEditorPage() {
                     disabled={library.length === 0}
                     onClick={() => setPickerDayId(day.id)}
                   >
-                    <IonIcon icon={addOutline} /> Add exercises
+                    <IonIcon icon={addOutline} /> {t("Add exercises")}
                   </button>
                   {day.dirty && (
                     <button
@@ -405,7 +406,7 @@ export default function ProgrammeEditorPage() {
                       disabled={!!savingDayId || !day.label.trim()}
                       onClick={() => saveDay(day)}
                     >
-                      {savingDayId === day.id ? 'Saving…' : 'Save session'}
+                      {savingDayId === day.id ? t("Saving…") : t("Save session")}
                     </button>
                   )}
                 </div>
@@ -419,7 +420,7 @@ export default function ProgrammeEditorPage() {
               disabled={!!savingDayId}
               onClick={createDay}
             >
-              Add a session
+              {t("Add a session")}
             </AppButton>
           </div>
         )}
@@ -443,9 +444,9 @@ export default function ProgrammeEditorPage() {
       />
       <ConfirmSheet
         open={!!deleteTarget}
-        title="Delete this session?"
-        detail="This session and its exercise prescriptions will be removed from the programme."
-        confirmLabel="Delete session"
+        title={t("Delete this session?")}
+        detail={t("This session and its exercise prescriptions will be removed from the programme.")}
+        confirmLabel={t("Delete session")}
         busy={dayBusy}
         onConfirm={() => {
           if (deleteTarget) void removeDay(deleteTarget);

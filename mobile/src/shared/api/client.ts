@@ -1,4 +1,4 @@
-import { t, getLanguage } from "../i18n";
+import { t, getLanguage, hasTranslation } from "../i18n";
 /**
  * Thin API client for the Spring Boot backend.
  *
@@ -23,11 +23,27 @@ export function setUnauthorizedHandler(handler: ((token?: string) => void) | nul
 
 export class ApiError extends Error {
   status: number;
+  private readonly messageKey: string;
+  private readonly values: Record<string, unknown>;
 
-  constructor(status: number, message: string) {
-    super(t(message));
+  constructor(status: number, messageKey: string, values: Record<string, unknown> = {}) {
+    super(t(messageKey, values));
     this.status = status;
+    this.messageKey = messageKey;
+    this.values = values;
   }
+
+  get localizedMessage(): string {
+    return t(this.messageKey, this.values);
+  }
+}
+
+async function responseMessage(response: Response): Promise<string> {
+  try {
+    const data = await response.json();
+    if (typeof data?.message === 'string') return data.message;
+  } catch { /* Status-based feedback also works for non-JSON responses. */ }
+  return '';
 }
 
 /**
@@ -60,19 +76,12 @@ export async function apiRequest<T>(
   }
 
   if (!response.ok) {
-    let message = t("Request failed with status {v0}", { v0: response.status });
-    try {
-      const data = await response.json();
-      if (data?.message) {
-        message = data.message;
-      }
-    } catch {
-      // ignore non-JSON error bodies
-    }
+    const message = await responseMessage(response);
     if (response.status === 401) onUnauthorized?.(token ?? undefined);
     if (response.status === 403 && /^\/api\/(notes|memories|watchlist|inbox|recipes|wishes|gym|agios)(\/|$)/.test(path)) onScopeChange?.();
     if (response.status === 409 && message.startsWith('Your couple has changed.')) onScopeChange?.();
-    throw new ApiError(response.status, message);
+    if (hasTranslation(message)) throw new ApiError(response.status, message);
+    throw new ApiError(response.status, "Request failed with status {v0}", { v0: response.status });
   }
 
   const payload = await response.text();
@@ -93,11 +102,10 @@ export async function apiUpload<T>(path: string, blob: Blob, token: string): Pro
     if (renewed) { headers.Authorization = `Bearer ${renewed}`; response = await fetch(`${API_BASE_URL}${path}`, request); }
   }
   if (!response.ok) {
-    let message = t("Could not upload this file. Please try again.");
-    try { const data = await response.json(); if (data?.message) message = data.message; } catch { /* Keep the readable fallback. */ }
+    const message = await responseMessage(response);
     if (response.status === 401) onUnauthorized?.(token ?? undefined);
     if (response.status === 403 || (response.status === 409 && message.startsWith('Your couple has changed.'))) onScopeChange?.();
-    throw new ApiError(response.status, message);
+    throw new ApiError(response.status, hasTranslation(message) ? message : "Could not upload this file. Please try again.");
   }
   return response.json() as Promise<T>;
 }

@@ -27,8 +27,12 @@ export function setLanguage(next: Language) {
 }
 /** Source phrases are translation keys; only explicitly marked interface copy is translated. */
 export function t(source: string, values: Record<string, unknown> = {}): string {
-  const message = (language === 'en' ? en[source] : fr[source]) ?? source;
+  const catalog = language === 'en' ? en : fr;
+  const message = Object.hasOwn(catalog, source) ? catalog[source] : source;
   return message.replace(/\{(\w+)\}/g, (match, key: string) => Object.hasOwn(values, key) ? String(values[key]) : match);
+}
+export function hasTranslation(source: string): boolean {
+  return Object.hasOwn(en, source) || Object.hasOwn(fr, source);
 }
 export function useI18n() {
   const language = useSyncExternalStore(subscribe, getLanguage, () => 'fr' as const);

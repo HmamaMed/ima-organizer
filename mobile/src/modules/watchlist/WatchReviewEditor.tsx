@@ -1,4 +1,5 @@
 import { t, useI18n } from "../../shared/i18n";
+import { ApiError } from '../../shared/api/client';
 import { useRef, useState, type FormEvent } from 'react';
 import { IonIcon } from '@ionic/react';
 import { star, starOutline } from 'ionicons/icons';
@@ -21,7 +22,7 @@ export default function WatchReviewEditor({ entry, userId, token, onSaved, onClo
     if (!remove && !rating) { setError(t("Choisissez une note entre 1 et 5 étoiles.")); return; }
     pending.current = true; setBusy(true); onBusyChange(true); setError(null);
     try { onSaved(remove ? await removeWatchReview(token, entry.id) : await saveWatchReview(token, entry.id, rating, comment.trim() || null)); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : t("Impossible d’enregistrer votre avis. Réessayez.")); }
+    catch (cause) { setError(cause instanceof ApiError ? cause.message : t("Impossible d’enregistrer votre avis. Réessayez.")); }
     finally { pending.current = false; setBusy(false); onBusyChange(false); }
   }
   function submit(event: FormEvent) { event.preventDefault(); void perform(false); }

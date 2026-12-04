@@ -1,4 +1,5 @@
 import { t, useI18n } from "../../shared/i18n";
+import { ApiError } from '../../shared/api/client';
 import { useRef, useState, type FormEvent } from 'react';
 import NotebookEditorFrame from '../../shared/notebooks/NotebookEditorFrame';
 import { saveWatchItem, WATCH_STATUSES, type WatchItem, type WatchKind, type WatchStatus } from './watchlistApi';
@@ -20,7 +21,7 @@ export default function WatchEditor({ entry, token, onSaved, onClose, onBusyChan
     if (!title.trim()) { setError(t("Ajoutez le titre du film ou de la série.")); return; }
     pending.current = true; setBusy(true); onBusyChange(true); setError(null);
     try { onSaved(await saveWatchItem(token, { title: title.trim(), kind, status, notes: notes.trim() || null }, entry?.id)); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : t("Impossible d’enregistrer ce titre. Réessayez.")); }
+    catch (cause) { setError(cause instanceof ApiError ? cause.message : t("Impossible d’enregistrer ce titre. Réessayez.")); }
     finally { pending.current = false; setBusy(false); onBusyChange(false); }
   }
   return <NotebookEditorFrame title={entry ? t("Un petit ajustement.") : t("Le prochain rendez-vous canapé.")} titleId="watch-editor-title" eyebrow={t("On regarde quoi ?")}

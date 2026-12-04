@@ -1,3 +1,4 @@
+import { useI18n } from '../../shared/i18n';
 import { useCallback, useMemo, useState } from 'react';
 import {
   IonContent,
@@ -56,6 +57,7 @@ const EMPTY_FORM: FormState = {
 
 /** Owner-only: the reusable exercise catalogue that programmes are built from. */
 export default function ExerciseLibraryPage() {
+  const { t } = useI18n();
   const { token } = useAuth();
 
   const [library, setLibrary] = useState<LibraryExercise[]>([]);
@@ -107,16 +109,16 @@ export default function ExerciseLibraryPage() {
       };
       if (form.id) {
         await updateExercise(token, form.id, input);
-        setToast('Exercise updated.');
+        setToast(t("Exercise updated."));
       } else {
         await createExercise(token, input);
-        setToast('Exercise added to your library.');
+        setToast(t("Exercise added to your library."));
       }
       setSaving(false);
       setForm(null);
       await load();
     } catch {
-      setToast('Could not save that exercise.');
+      setToast(t("Could not save that exercise."));
     } finally {
       setSaving(false);
     }
@@ -129,11 +131,11 @@ export default function ExerciseLibraryPage() {
       await deleteExercise(token, exercise.id);
       setMutating(false);
       setDeleteTarget(null);
-      setToast(`Removed “${exercise.name}”.`);
+      setToast(t("Removed “{name}”.", { name: exercise.name }));
       await load();
     } catch (e) {
       // 409 carries the "still used in a programme" explanation from the server.
-      setToast(e instanceof ApiError ? e.message : 'Could not delete that exercise.');
+      setToast(e instanceof ApiError ? e.message : t("Could not delete that exercise."));
     } finally {
       setMutating(false);
     }
@@ -142,14 +144,14 @@ export default function ExerciseLibraryPage() {
 
   return (
     <IonPage>
-      <BrandHeader icon={libraryOutline} title="Exercises" accent="gold" showBack backTo="/gym" />
+      <BrandHeader icon={libraryOutline} title={t("Exercises")} accent="gold" showBack backTo="/gym" />
 
       <AppScreen
-        title="Exercise library."
-        eyebrow="Gym Coach"
-        subtitle="Your movements, ready to reuse."
+        title={t("Exercise library.")}
+        eyebrow={t("Gym Coach")}
+        subtitle={t("Your movements, ready to reuse.")}
       >
-        {loading && !loaded && <FeedbackState kind="loading" heading="Finding your exercises…" />}
+        {loading && !loaded && <FeedbackState kind="loading" heading={t("Finding your exercises…")} />}
         {error && <FeedbackState kind="failure" heading={error} onRetry={load} />}
         {loaded && (
           <div className="library">
@@ -158,7 +160,7 @@ export default function ExerciseLibraryPage() {
               className="primary-cta"
               onClick={() => setForm({ ...EMPTY_FORM })}
             >
-              <IonIcon icon={addOutline} /> New exercise
+              <IonIcon icon={addOutline} /> {t("New exercise")}
             </button>
 
             <div className="picker__chips library__chips">
@@ -168,7 +170,7 @@ export default function ExerciseLibraryPage() {
                 className={`chip ${filter === 'ALL' ? 'chip--on' : ''}`}
                 onClick={() => setFilter('ALL')}
               >
-                All ({library.length})
+                {t("All ({count})", { count: library.length })}
               </button>
               {MUSCLE_GROUPS.map((g) => {
                 const count = library.filter((e) => e.muscleGroup === g.value).length;
@@ -181,7 +183,7 @@ export default function ExerciseLibraryPage() {
                     className={`chip ${filter === g.value ? 'chip--on' : ''}`}
                     onClick={() => setFilter(g.value)}
                   >
-                    {g.label} ({count})
+                    {muscleGroupLabel(g.value)} ({count})
                   </button>
                 );
               })}
@@ -190,8 +192,8 @@ export default function ExerciseLibraryPage() {
             {visible.length === 0 ? (
               <p className="empty-state">
                 {library.length === 0
-                  ? 'No exercises yet. Add your first one — a name and instructions. Media is optional.'
-                  : 'Nothing in this group yet.'}
+                  ? t("No exercises yet. Add your first one — a name and instructions. Media is optional.")
+                  : t("Nothing in this group yet.")}
               </p>
             ) : (
               <div className="library__grid">
@@ -209,7 +211,7 @@ export default function ExerciseLibraryPage() {
                     <div className="lib-card__actions">
                       <button
                         type="button"
-                        aria-label={`Edit ${exercise.name}`}
+                        aria-label={t("Edit {v0}", { v0: exercise.name })}
                         onClick={() =>
                           setForm({
                             id: exercise.id,
@@ -225,7 +227,7 @@ export default function ExerciseLibraryPage() {
                       </button>
                       <button
                         type="button"
-                        aria-label={`Delete ${exercise.name}`}
+                        aria-label={t("Delete {v0}", { v0: exercise.name })}
                         disabled={mutating}
                         onClick={() => setDeleteTarget(exercise)}
                       >
@@ -251,12 +253,12 @@ export default function ExerciseLibraryPage() {
                     className="picker__close"
                     onClick={() => setForm(null)}
                     disabled={saving}
-                    aria-label="Cancel"
+                    aria-label={t("Cancel")}
                   >
                     <IonIcon icon={closeOutline} />
                   </button>
                   <span className="picker__title font-display">
-                    {form.id ? 'Edit exercise' : 'New exercise'}
+                    {form.id ? t("Edit exercise") : t("New exercise")}
                   </span>
                   <button
                     type="button"
@@ -264,7 +266,7 @@ export default function ExerciseLibraryPage() {
                     disabled={!canSave || saving}
                     onClick={save}
                   >
-                    {saving ? 'Saving…' : 'Save'}
+                    {saving ? t("Saving…") : t("Save")}
                   </button>
                 </div>
               </IonToolbar>
@@ -273,18 +275,18 @@ export default function ExerciseLibraryPage() {
             <IonContent>
               <div className="ex-form__body">
                 <label className="field">
-                  <span className="field__label">Name</span>
+                  <span className="field__label">{t("Name")}</span>
                   <IonInput
                     className="field__input"
-                    aria-label="Exercise name"
+                    aria-label={t("Exercise name")}
                     value={form.name}
-                    placeholder="Bulgarian split squat"
+                    placeholder={t("Bulgarian split squat")}
                     onIonInput={(e) => setForm({ ...form, name: String(e.detail.value ?? '') })}
                   />
                 </label>
 
                 <div className="field">
-                  <span className="field__label">Muscle group</span>
+                  <span className="field__label">{t("Muscle group")}</span>
                   <div className="picker__chips">
                     {MUSCLE_GROUPS.map((g) => (
                       <button
@@ -294,17 +296,17 @@ export default function ExerciseLibraryPage() {
                         className={`chip ${form.muscleGroup === g.value ? 'chip--on' : ''}`}
                         onClick={() => setForm({ ...form, muscleGroup: g.value })}
                       >
-                        {g.label}
+                        {muscleGroupLabel(g.value)}
                       </button>
                     ))}
                   </div>
                 </div>
 
                 <label className="field">
-                  <span className="field__label">Image URL (optional)</span>
+                  <span className="field__label">{t("Image URL (optional)")}</span>
                   <IonInput
                     className="field__input"
-                    aria-label="Image URL (optional)"
+                    aria-label={t("Image URL (optional)")}
                     value={form.imageUrl}
                     placeholder="https://…"
                     onIonInput={(e) => setForm({ ...form, imageUrl: String(e.detail.value ?? '') })}
@@ -315,7 +317,7 @@ export default function ExerciseLibraryPage() {
                   <img
                     className="ex-form__preview"
                     src={form.imageUrl}
-                    alt="Preview"
+                    alt={t("Preview")}
                     onError={(e) => {
                       (e.target as HTMLImageElement).style.display = 'none';
                     }}
@@ -326,10 +328,10 @@ export default function ExerciseLibraryPage() {
                 )}
 
                 <label className="field">
-                  <span className="field__label">Video URL (optional)</span>
+                  <span className="field__label">{t("Video URL (optional)")}</span>
                   <IonInput
                     className="field__input"
-                    aria-label="Video URL (optional)"
+                    aria-label={t("Video URL (optional)")}
                     value={form.videoUrl}
                     placeholder="https://youtube.com/…"
                     onIonInput={(e) => setForm({ ...form, videoUrl: String(e.detail.value ?? '') })}
@@ -337,14 +339,14 @@ export default function ExerciseLibraryPage() {
                 </label>
 
                 <label className="field">
-                  <span className="field__label">How to do it</span>
+                  <span className="field__label">{t("How to do it")}</span>
                   <IonTextarea
                     className="field__input"
-                    aria-label="How to do it"
+                    aria-label={t("How to do it")}
                     value={form.instructions}
                     autoGrow
                     rows={4}
-                    placeholder="Keep your front knee tracking over your ankle…"
+                    placeholder={t("Keep your front knee tracking over your ankle…")}
                     onIonInput={(e) =>
                       setForm({
                         ...form,
@@ -361,9 +363,9 @@ export default function ExerciseLibraryPage() {
 
       <ConfirmSheet
         open={!!deleteTarget}
-        title="Delete this exercise?"
-        detail="This exercise will be removed from the library. Exercises used in a programme cannot be deleted."
-        confirmLabel="Delete exercise"
+        title={t("Delete this exercise?")}
+        detail={t("This exercise will be removed from the library. Exercises used in a programme cannot be deleted.")}
+        confirmLabel={t("Delete exercise")}
         busy={mutating}
         onConfirm={() => {
           if (deleteTarget) void remove(deleteTarget);

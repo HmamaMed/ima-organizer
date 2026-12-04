@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
-import { IonContent, IonHeader, IonIcon, IonModal, IonToolbar, IonSearchbar } from '@ionic/react';
-import { checkmarkCircle, closeOutline, ellipseOutline } from 'ionicons/icons';
+import { useI18n } from '../../../shared/i18n';
+import { useMemo, useRef, useState } from 'react';
+import { IonContent, IonHeader, IonIcon, IonModal, IonToolbar } from '@ionic/react';
+import { checkmarkCircle, closeOutline, ellipseOutline, searchOutline } from 'ionicons/icons';
 import { MUSCLE_GROUPS, muscleGroupLabel, type LibraryExercise, type MuscleGroup } from '../gymApi';
 
 interface ExercisePickerSheetProps {
@@ -24,6 +25,8 @@ export default function ExercisePickerSheet({
   onClose,
   onConfirm,
 }: ExercisePickerSheetProps) {
+  const { t } = useI18n();
+  const searchInput = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<MuscleGroup | 'ALL'>('ALL');
   const [picked, setPicked] = useState<string[]>(selectedIds);
@@ -60,24 +63,38 @@ export default function ExercisePickerSheet({
         <IonHeader className="ion-no-border">
           <IonToolbar>
             <div className="picker__head">
-              <button type="button" className="picker__close" onClick={onClose} aria-label="Cancel">
+              <button type="button" className="picker__close" onClick={onClose} aria-label={t("Cancel")}>
                 <IonIcon icon={closeOutline} />
               </button>
-              <span className="picker__title font-display">Add exercises</span>
+              <span className="picker__title font-display">{t("Add exercises")}</span>
               <button type="button" className="picker__done" onClick={() => onConfirm(picked)}>
-                Add {picked.length > 0 ? `(${picked.length})` : ''}
+                {picked.length > 0 ? t("Add ({count})", { count: picked.length }) : t("Add")}
               </button>
             </div>
           </IonToolbar>
         </IonHeader>
 
         <IonContent>
-          <IonSearchbar
-            className="picker__search"
-            value={query}
-            placeholder="Search exercises"
-            onIonInput={(e) => setQuery(String(e.detail.value ?? ''))}
-          />
+          <div className="picker__search" role="search">
+            <IonIcon icon={searchOutline} aria-hidden="true" />
+            <input
+              ref={searchInput}
+              type="text"
+              inputMode="search"
+              aria-label={t("Search exercises")}
+              placeholder={t("Search exercises")}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            {query && (
+              <button type="button" className="icon-btn" aria-label={t("Clear search")} onClick={() => {
+                setQuery('');
+                searchInput.current?.focus();
+              }}>
+                <IonIcon icon={closeOutline} aria-hidden="true" />
+              </button>
+            )}
+          </div>
 
           <div className="picker__chips">
             <button
@@ -85,7 +102,7 @@ export default function ExercisePickerSheet({
               className={`chip ${group === 'ALL' ? 'chip--on' : ''}`}
               onClick={() => setGroup('ALL')}
             >
-              All
+              {t("All")}
             </button>
             {MUSCLE_GROUPS.map((g) => (
               <button
@@ -94,7 +111,7 @@ export default function ExercisePickerSheet({
                 className={`chip ${group === g.value ? 'chip--on' : ''}`}
                 onClick={() => setGroup(g.value)}
               >
-                {g.label}
+                {muscleGroupLabel(g.value)}
               </button>
             ))}
           </div>
@@ -103,8 +120,8 @@ export default function ExercisePickerSheet({
             {visible.length === 0 ? (
               <p className="picker__empty">
                 {library.length === 0
-                  ? 'Your library is empty — create an exercise first.'
-                  : 'Nothing matches that.'}
+                  ? t("Your library is empty — create an exercise first.")
+                  : t("Nothing matches that.")}
               </p>
             ) : (
               visible.map((exercise) => {

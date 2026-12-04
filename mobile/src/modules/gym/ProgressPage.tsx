@@ -1,3 +1,4 @@
+import { useI18n } from '../../shared/i18n';
 import { useCallback, useState } from 'react';
 import { IonPage, IonRefresher, IonRefresherContent, useIonViewWillEnter } from '@ionic/react';
 import { trendingUpOutline } from 'ionicons/icons';
@@ -50,6 +51,7 @@ function buildBadges(logs: WorkoutLog[], streak: number): Badge[] {
 }
 
 export default function ProgressPage() {
+  const { language, t } = useI18n();
   const { token, user, space } = useCouplesSession();
   const partner = space?.members.find((member) => member.userId !== user?.userId);
 
@@ -100,29 +102,29 @@ export default function ProgressPage() {
 
   return (
     <IonPage>
-      <BrandHeader icon={trendingUpOutline} title="Progress" accent="gold" showBack backTo="/gym" />
+      <BrandHeader icon={trendingUpOutline} title={t("Progress")} accent="gold" showBack backTo="/gym" />
 
       <AppScreen
-        title="Workout progress"
-        eyebrow="Gym Coach"
+        title={t("Workout progress")}
+        eyebrow={t("Gym Coach")}
         fixedContent={(
           <IonRefresher slot="fixed" onIonRefresh={(event) => { void load().finally(() => event.detail.complete()); }}>
             <IonRefresherContent />
           </IonRefresher>
         )}
       >
-        {loading && !loaded && <FeedbackState kind="loading" heading="Finding your progress…" />}
+        {loading && !loaded && <FeedbackState kind="loading" heading={t("Finding your progress…")} />}
         {error && <FeedbackState kind="failure" heading={error} onRetry={load} />}
         {loaded && (
           <div className="progress">
-            {partner && <div className="progress__toggle" role="group" aria-label="Whose progress">
+            {partner && <div className="progress__toggle" role="group" aria-label={t("Whose progress")}>
               <button
                 type="button"
                 className={`progress__tab ${showing === 'mine' ? 'progress__tab--on' : ''}`}
                 aria-pressed={showing === 'mine'}
                 onClick={() => setShowing('mine')}
               >
-                My progress
+                {t("My progress")}
               </button>
               <button
                 type="button"
@@ -136,77 +138,82 @@ export default function ProgressPage() {
 
             <div className="progress__feature">
               <strong>{thisWeek}</strong>
-              <p>session{thisWeek === 1 ? '' : 's'} this week</p>
-              <p>{exercisesThisWeek} exercise{exercisesThisWeek === 1 ? '' : 's'} checked off this week</p>
+              <p>{t(thisWeek === 1 ? "session this week" : "sessions this week")}</p>
+              <p>{t(exercisesThisWeek === 1 ? "{count} exercise checked off this week" : "{count} exercises checked off this week", { count: exercisesThisWeek })}</p>
             </div>
             <div className="progress__stats">
               <div className="stat">
                 <span className="stat__value font-display">{streak}</span>
-                <span className="stat__label">day streak</span>
+                <span className="stat__label">{t(streak === 1 ? "consecutive day" : "consecutive days")}</span>
               </div>
               <div className="stat">
                 <span className="stat__value font-display">{visible.length}</span>
-                <span className="stat__label">sessions</span>
+                <span className="stat__label">{t(visible.length === 1 ? "session" : "sessions")}</span>
               </div>
             </div>
 
             <section className="progress__section">
-              <h2 className="progress__heading">This week</h2>
+              <h2 className="progress__heading">{t("This week")}</h2>
               <div className="days-strip">
                 {week.map((day) => (
                   <div
                     key={day.date.toISOString()}
                     className={`day-pip ${day.isToday ? 'day-pip--today' : ''} ${day.hasLog ? 'day-pip--done' : ''}`}
-                    aria-label={`${day.date.toLocaleDateString(undefined, {
+                    aria-label={`${day.date.toLocaleDateString(language, {
                       weekday: 'long',
                       day: 'numeric',
                       month: 'short',
-                    })}${day.isToday ? ', today' : ''}, ${day.hasLog ? 'session completed' : 'no session logged'}`}
+                    })}${day.isToday ? `, ${t('Today')}` : ''}, ${t(day.hasLog ? 'Session completed' : 'No session')}`}
                   >
-                    <span>{day.label}</span>
+                    <span>{day.date.toLocaleDateString(language, { weekday: 'narrow' })}</span>
                     <span>{day.hasLog ? '✓' : day.date.getDate()}</span>
                   </div>
                 ))}
               </div>
             </section>
             <section className="progress__section">
-              <h2 className="progress__heading">Last 12 weeks</h2>
-              <div className="heatmap" aria-label="Workout calendar">
-                {heatmap.map((cell) => (
-                  <span
-                    key={cell.key}
-                    className={`heatmap__cell ${cell.count > 0 ? 'heatmap__cell--on' : ''} ${
-                      cell.isToday ? 'heatmap__cell--today' : ''
-                    }`}
-                    role="img"
-                    aria-label={`${cell.key}: ${cell.count > 0 ? `${cell.count} sessions completed` : 'no session'}${cell.isToday ? ', today' : ''}`}
-                    title={`${cell.key}${cell.count > 0 ? ` · ${cell.count} session${cell.count === 1 ? '' : 's'}` : ''}`}
-                  />
-                ))}
+              <h2 className="progress__heading">{t("Last 12 weeks")}</h2>
+              <div className="heatmap" aria-label={t("Workout calendar")}>
+                {heatmap.map((cell) => {
+                  const date = cell.date.toLocaleDateString(language, { dateStyle: 'medium' });
+                  const count = cell.count === 0 ? t("No session")
+                    : t(cell.count === 1 ? "{count} session completed" : "{count} sessions completed", { count: cell.count });
+                  const label = `${date} · ${count}${cell.isToday ? ` · ${t("Today")}` : ''}`;
+                  return (
+                    <span
+                      key={cell.key}
+                      className={`heatmap__cell ${cell.count > 0 ? 'heatmap__cell--on' : ''} ${
+                        cell.isToday ? 'heatmap__cell--today' : ''
+                      }`}
+                      role="img"
+                      aria-label={label}
+                      title={label}
+                    />
+                  );
+                })}
               </div>
               <div className="heatmap-legend">
                 <span>
                   <i />
-                  No session
+                  {t("No session")}
                 </span>
                 <span>
                   <i />
-                  Session completed
+                  {t("Session completed")}
                 </span>
-                <span>Rose outline · Today</span>
+                <span>{t("Rose outline · Today")}</span>
               </div>
             </section>
 
             <section className="progress__section">
-              <h2 className="progress__heading">Little milestones</h2>
+              <h2 className="progress__heading">{t("Little milestones")}</h2>
               <div className="badges">
                 {badges.map((badge) => (
                   <div key={badge.label} className={`badge ${badge.earned ? 'badge--earned' : ''}`}>
                     <span className="badge__emoji">{badge.emoji}</span>
-                    <span className="badge__label">{badge.label}</span>
+                    <span className="badge__label">{t(badge.label)}</span>
                     <span className="badge__hint">
-                      {badge.earned ? 'Earned · ' : 'To unlock · '}
-                      {badge.hint}
+                      {t(badge.earned ? "Earned · {hint}" : "To unlock · {hint}", { hint: t(badge.hint) })}
                     </span>
                   </div>
                 ))}
@@ -215,13 +222,14 @@ export default function ProgressPage() {
 
             {legacyCount > 0 && (
               <p className="compose-hint">
-                {legacyCount} older session{legacyCount === 1 ? ' has' : 's have'} no recorded
-                person and {legacyCount === 1 ? 'is' : 'are'} excluded from these totals.
+                {t(legacyCount === 1
+                  ? "{count} older session has no recorded person and is excluded from these totals."
+                  : "{count} older sessions have no recorded person and are excluded from these totals.", { count: legacyCount })}
               </p>
             )}
             {visible.length === 0 && (
               <p className="empty-state">
-                No completed sessions yet.
+                {t("No completed sessions yet.")}
               </p>
             )}
           </div>
