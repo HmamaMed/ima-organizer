@@ -8,4 +8,6 @@ public interface DayExerciseRepository extends JpaRepository<DayExercise, UUID> 
 
     /** Guards deletion of a library exercise that's still prescribed somewhere. */
     boolean existsByExerciseId(UUID exerciseId);
+
+    boolean existsByIdAndProgrammeDayProgrammeCoupleId(UUID id, UUID coupleId);
 }

@@ -34,6 +34,6 @@ public class JobStore {
         jdbc.update("update outbox_jobs set state = ?, next_attempt_at = ?, lease_until = null, last_error = 'DELIVERY_FAILED' where id = ? and lease_token = ? and state = 'RUNNING'", job.attempts() >= 10 ? "FAILED" : "READY", Timestamp.from(Instant.now().plusSeconds(delay)), job.id(), job.leaseToken());
     }
     public void cancelCouple(UUID couple) {
-        jdbc.update("update outbox_jobs set state = 'CANCELLED', lease_until = null where couple_id = ? and kind in ('NOTE_DELIVERY', 'PARTNER_PUSH') and state in ('READY', 'RUNNING')", couple);
+        jdbc.update("update outbox_jobs set state = 'CANCELLED', lease_until = null where couple_id = ? and kind = 'PARTNER_PUSH' and state in ('READY', 'RUNNING')", couple);
     }
 }

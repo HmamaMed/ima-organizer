@@ -9,4 +9,6 @@ public interface WorkoutLogRepository extends JpaRepository<WorkoutLog, UUID> {
 
     /** Completion history, newest first. */
     List<WorkoutLog> findAllByOrderByCompletedAtDesc();
+
+    List<WorkoutLog> findAllByCoupleIdOrderByCompletedAtDesc(UUID coupleId);
 }

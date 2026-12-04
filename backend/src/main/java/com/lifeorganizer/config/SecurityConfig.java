@@ -61,7 +61,7 @@ public class SecurityConfig {
                     if (couplesMode) {
                         auth.requestMatchers(HttpMethod.GET, "/api/identity/config").permitAll();
                         auth.requestMatchers(HttpMethod.GET, "/", "/home", "/join", "/verify", "/reset", "/delete-account", "/privacy",
-                                "/profile", "/notes", "/memories", "/watchlist", "/recipes", "/wishes", "/todos", "/inbox", "/birthdays", "/notifications",
+                                "/profile", "/notes", "/memories", "/watchlist", "/recipes", "/wishes", "/todos", "/inbox", "/birthdays", "/notifications", "/gym", "/gym/exercises", "/gym/programmes", "/gym/programmes/{programmeId}", "/gym/progress", "/gym/day/{dayId}", "/agios",
                                 "/index.html", "/assets/**", "/fonts/**", "/favicon.ico", "/favicon.svg", "/favicon-*.png", "/icon.svg").permitAll();
                         auth.requestMatchers(HttpMethod.HEAD, "/", "/index.html", "/assets/**").permitAll();
                         auth.requestMatchers(HttpMethod.GET, "/api/privacy/policy").permitAll();
@@ -71,7 +71,7 @@ public class SecurityConfig {
                         auth.requestMatchers("/api/identity/me", "/api/identity/language", "/api/identity/reauthenticate", "/api/identity/logout", "/api/identity/logout-all",
                                 "/api/birthdays", "/api/birthdays/**", "/api/notifications", "/api/notifications/**", "/api/recipes", "/api/recipes/**", "/api/todos", "/api/todos/**", "/api/wishes", "/api/wishes/**", "/api/privacy/**", "/api/identity/devices", "/api/couples", "/api/couples/**", "/api/watchlist", "/api/watchlist/**",
                                 "/api/notes", "/api/notes/**", "/api/memories", "/api/memories/groups", "/api/memories/groups/*",
-                                "/api/memories/groups/*/media", "/api/memories/*", "/api/inbox", "/api/inbox/**").authenticated()
+                                "/api/memories/groups/*/media", "/api/memories/*", "/api/inbox", "/api/inbox/**", "/api/gym/**", "/api/agios", "/api/agios/**").authenticated()
                                 .anyRequest().denyAll();
                     } else {
                         auth.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll();

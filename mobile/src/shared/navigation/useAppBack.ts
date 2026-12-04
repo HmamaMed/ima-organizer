@@ -13,6 +13,8 @@ export function backDestination(pathname: string, state?: BackLocationState, acc
   }
   if (pathname === '/delete-account') return accountReady ? '/profile' : '/';
   if (pathname === '/birthdays' && state?.returnTo === '/notifications') return '/notifications';
+  if (pathname.startsWith('/gym/programmes/')) return '/gym/programmes';
+  if (pathname.startsWith('/gym/')) return '/gym';
   return '/home';
 }
 

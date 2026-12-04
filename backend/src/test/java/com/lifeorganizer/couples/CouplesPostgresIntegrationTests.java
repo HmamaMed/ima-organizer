@@ -1,6 +1,7 @@
 package com.lifeorganizer.couples;
 
 import com.lifeorganizer.auth.*;
+import com.lifeorganizer.gym.*;
 import com.lifeorganizer.watchlist.*;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.*;
@@ -64,6 +65,7 @@ class CouplesPostgresIntegrationTests {
     @Autowired CoupleRepository couples;
     @Autowired CoupleMembershipRepository memberships;
     @Autowired WatchService watch;
+    @Autowired GymService gym;
     @Autowired JwtService jwt;
     @Autowired Flyway flyway;
     @Autowired ApplicationContext context;
@@ -77,7 +79,7 @@ class CouplesPostgresIntegrationTests {
         org.mockito.Mockito.when(mail.createMimeMessage()).thenAnswer(call -> new jakarta.mail.internet.MimeMessage(jakarta.mail.Session.getInstance(new java.util.Properties())));
         org.mockito.Mockito.when(storage.readUrl(org.mockito.ArgumentMatchers.anyString(),org.mockito.ArgumentMatchers.any(Instant.class),org.mockito.ArgumentMatchers.any(Instant.class)))
                 .thenAnswer(call -> "https://private.test/" + call.getArgument(0));
-        jdbc.execute("truncate table deletion_requests, deletion_markers, support_reports, outbox_jobs, abuse_limits, watch_reviews, watch_items, couple_memberships, couples, users cascade");
+        jdbc.execute("truncate table birthday_scan_state, deletion_requests, deletion_markers, support_reports, outbox_jobs, abuse_limits, watch_reviews, watch_items, couple_memberships, couples, users cascade");
         // Repeated legacy roles deliberately prove that role lookup cannot select a partner.
         a = account("A", Role.OWNER); b = account("B", Role.RECIPIENT);
         c = account("C", Role.OWNER); d = account("D", Role.RECIPIENT);
@@ -104,7 +106,7 @@ class CouplesPostgresIntegrationTests {
 
     @Test void freshMigrationsValidateAndLegacyBackgroundWritersAreAbsent() {
         flyway.validate();
-        assertThat(flyway.info().applied()).hasSize(10);
+        assertThat(flyway.info().applied()).hasSize(12);
         assertThat(flyway.migrate().migrationsExecuted).isZero();
         for (String bean : List.of("dataSeeder", "gymPlanSeeder", "schemaFixups", "noteScheduler", "memoryCleanupScheduler", "wishPhotoCleanup", "birthdayScheduler", "firebaseConfig")) {
             assertThat(context.containsBean(bean)).as(bean).isFalse();
@@ -185,13 +187,89 @@ class CouplesPostgresIntegrationTests {
     }
 
     @Test void unfinishedModulesAndUnknownEndpointsAreDenied() throws Exception {
-        for (String path : List.of("gym/programmes", "agios", "auth/push-token", "push/test", "auth/register", "future-module")) {
+        for (String path : List.of("auth/push-token", "push/test", "auth/register", "future-module")) {
             mvc.perform(get("/api/" + path).header("Authorization", auth(a))).andExpect(status().isForbidden());
             mvc.perform(post("/api/" + path).header("Authorization", auth(a)).contentType("application/json").content("{}")).andExpect(status().isForbidden());
         }
         mvc.perform(put("/api/auth/push-token").header("Authorization", auth(a)).contentType("application/json").content("{\"token\":\"test-token\"}")).andExpect(status().isForbidden());
         mvc.perform(delete("/api/auth/push-token").header("Authorization", auth(a))).andExpect(status().isForbidden());
 
+    }
+
+    @Test void bothPartnersCanAddExercisesAndSeeOwnAndPartnerProgress() throws Exception {
+        String ownerToken = auth(a), partnerToken = auth(b), otherCoupleToken = auth(c);
+        for (String credential : List.of(ownerToken, partnerToken)) {
+            mvc.perform(post("/api/gym/exercises").header("Authorization", credential)
+                            .contentType("application/json")
+                            .content("""
+                                    {"name":"Squat","instructions":"Bend your knees.","muscleGroup":"LEGS"}
+                                    """))
+                    .andExpect(status().isCreated());
+        }
+        var library = gym.listExercises(a);
+        assertThat(library).hasSize(2);
+        UUID programmeId = gym.createProgramme(b, new ProgrammeRequest("Shared plan", null, true)).id();
+        UUID dayId = gym.addDay(b, programmeId, new ProgrammeDayRequest("Leg day", null)).id();
+        var squat = new DayExercisesRequest.Entry(library.getFirst().id(), 2, "10", null, null);
+        UUID exerciseId = gym.setDayExercises(b, dayId, new DayExercisesRequest(List.of(squat)))
+                .exercises().getFirst().id();
+        String tick = """
+                {"dayExerciseId":"%s","tickDate":"%s","done":true}
+                """.formatted(exerciseId, java.time.LocalDate.now());
+        String workout = """
+                {"programmeDayId":"%s"}
+                """.formatted(dayId);
+        for (User member : List.of(a, b)) {
+            String credential = member == a ? ownerToken : partnerToken;
+            mvc.perform(post("/api/gym/ticks").header("Authorization", credential)
+                            .contentType("application/json").content(tick))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.userId").value(member.getId().toString()));
+            mvc.perform(post("/api/gym/log").header("Authorization", credential)
+                            .contentType("application/json").content(workout))
+                    .andExpect(status().isCreated()).andExpect(jsonPath("$.userId").value(member.getId().toString()));
+        }
+
+        var newExercise = new DayExercisesRequest.Entry(library.getLast().id(), 3, "8", null, null);
+        var updated = gym.setDayExercises(a, dayId, new DayExercisesRequest(List.of(newExercise, squat)));
+        assertThat(updated.exercises().getLast().id()).isEqualTo(exerciseId);
+        for (String credential : List.of(ownerToken, partnerToken)) {
+            mvc.perform(get("/api/gym/ticks").header("Authorization", credential))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[*].dayExerciseId", org.hamcrest.Matchers.everyItem(
+                            org.hamcrest.Matchers.is(exerciseId.toString()))))
+                    .andExpect(jsonPath("$[*].userId", org.hamcrest.Matchers.containsInAnyOrder(
+                            a.getId().toString(), b.getId().toString())));
+            mvc.perform(get("/api/gym/log").header("Authorization", credential))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[*].userId", org.hamcrest.Matchers.containsInAnyOrder(
+                            a.getId().toString(), b.getId().toString())));
+        }
+        mvc.perform(get("/api/gym/ticks").header("Authorization", otherCoupleToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/gym/log").header("Authorization", otherCoupleToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(post("/api/gym/ticks").header("Authorization", otherCoupleToken)
+                        .contentType("application/json").content(tick))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test void agiosEntriesStayInTheCoupleAndUseItsCurrentParticipants() throws Exception {
+        String ownerToken = auth(a), partnerToken = auth(b), otherCoupleToken = auth(c);
+        String entry = """
+                {"userId":"%s","amount":"25.50","date":"%s"}
+                """.formatted(a.getId(), java.time.LocalDate.now());
+        mvc.perform(post("/api/agios").header("Authorization", partnerToken)
+                        .contentType("application/json").content(entry))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.userId").value(a.getId().toString()));
+        mvc.perform(get("/api/agios").header("Authorization", ownerToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.entries[0].amount").value("25.50"))
+                .andExpect(jsonPath("$.participants[*].userId", org.hamcrest.Matchers.containsInAnyOrder(
+                        a.getId().toString(), b.getId().toString())));
+        mvc.perform(get("/api/agios").header("Authorization", otherCoupleToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.entries.length()").value(0));
+        mvc.perform(post("/api/agios").header("Authorization", otherCoupleToken)
+                        .contentType("application/json").content(entry))
+                .andExpect(status().isNotFound());
     }
 
     @Test void databaseRejectsMissingScopeAndCrossCoupleAuthorsAndChildren() {
@@ -504,17 +582,22 @@ class CouplesPostgresIntegrationTests {
         assertThat(jdbc.queryForObject("select count(*) from partner_notifications",Integer.class)).isEqualTo(1);
     }
 
-    @Test void competingWorkersDeliverAllDueNotesWithOneInboxEntryPerNote() throws Exception {
-        for(int i=0;i<60;i++)notes.create(i%2==0?a:b,new com.lifeorganizer.notes.CoupleNoteService.Input("Scheduled "+i,com.lifeorganizer.notes.CoupleNoteService.Mode.SCHEDULE,Instant.now().plusSeconds(3600)),UUID.randomUUID());
-        assertThat(notes.list(a,"received",0,100)).isEmpty();
-        jdbc.update("update notes set scheduled_for=current_timestamp-interval '1 minute' where status='SCHEDULED'");
-        jdbc.update("update outbox_jobs set next_attempt_at=current_timestamp-interval '1 minute' where kind='NOTE_DELIVERY'");
-        try(var executor=Executors.newFixedThreadPool(2)) {
-            var left=executor.submit(()->{for(int i=0;i<3;i++)runner.runBatch();});var right=executor.submit(()->{for(int i=0;i<3;i++)runner.runBatch();});left.get(20,TimeUnit.SECONDS);right.get(20,TimeUnit.SECONDS);
-        }
-        assertThat(jdbc.queryForObject("select count(*) from notes where status='SENT'",Integer.class)).isEqualTo(60);
-        assertThat(jdbc.queryForObject("select count(*) from partner_notifications",Integer.class)).isEqualTo(60);
-        assertThat(jdbc.queryForObject("select count(*) from outbox_jobs where kind='NOTE_DELIVERY' and state<>'DONE'",Integer.class)).isZero();
+    @Test void scheduledMessagesAreRejectedByTheNotesApi() throws Exception {
+        String credential = auth(a);
+        String scheduled = """
+                {"content":"Future note","mode":"SCHEDULE","scheduledFor":"2027-01-02T00:00:00Z"}
+                """;
+        mvc.perform(post("/api/notes").header("Authorization", credential)
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .contentType("application/json").content(scheduled))
+                .andExpect(status().isBadRequest());
+        var draft = notes.create(a, new com.lifeorganizer.notes.CoupleNoteService.Input(
+                "Keep as draft", com.lifeorganizer.notes.CoupleNoteService.Mode.DRAFT, null), UUID.randomUUID());
+        mvc.perform(put("/api/notes/" + draft.id()).header("Authorization", credential)
+                        .contentType("application/json").content(scheduled))
+                .andExpect(status().isBadRequest());
+        assertThat(notes.get(a, draft.id()).status()).isEqualTo("DRAFT");
+        assertThat(jdbc.queryForObject("select count(*) from outbox_jobs where kind='NOTE_DELIVERY'", Integer.class)).isZero();
     }
 
     @Test void bothPartnersPublishMemoriesAndOnlyCreatorsCanMutateOrUploadToTheirGroups() throws Exception {
@@ -547,14 +630,13 @@ class CouplesPostgresIntegrationTests {
         assertThat(moments.get(c,other.id()).id()).isEqualTo(other.id());
     }
 
-    @Test void disconnectCancelsOldDeliveriesBlocksInflightUploadsAndRejectsStaleRelationshipWrites() throws Exception {
+    @Test void disconnectCancelsPartnerPushesBlocksInflightUploadsAndRejectsStaleRelationshipWrites() throws Exception {
         var own=group(a);
-        notes.create(a,new com.lifeorganizer.notes.CoupleNoteService.Input("Do not deliver",com.lifeorganizer.notes.CoupleNoteService.Mode.SCHEDULE,Instant.now().plusSeconds(100)),UUID.randomUUID());
+        notes.create(a,new com.lifeorganizer.notes.CoupleNoteService.Input("Sent before disconnect",com.lifeorganizer.notes.CoupleNoteService.Mode.SEND,null),UUID.randomUUID());
         org.mockito.Mockito.doAnswer(call->{pairing.disconnect(a);return null;}).when(storage).upload(org.mockito.ArgumentMatchers.anyString(),org.mockito.ArgumentMatchers.any(java.io.InputStream.class),org.mockito.ArgumentMatchers.anyLong(),org.mockito.ArgumentMatchers.anyString());
         assertThatThrownBy(()->moments.upload(a,own.id(),photo())).isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
         assertThat(pairing.current(b).status()).isEqualTo("DISCONNECTED");
-        assertThat(jdbc.queryForObject("select count(*) from notes where status='SCHEDULED'",Integer.class)).isZero();
-        assertThat(jdbc.queryForObject("select count(*) from outbox_jobs where kind='NOTE_DELIVERY' and state='CANCELLED'",Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select count(*) from outbox_jobs where kind='PARTNER_PUSH' and state='CANCELLED' and couple_id=?",Integer.class,first)).isEqualTo(1);
         a.verifyEmail();users.saveAndFlush(a);pairing.create(a);
         mvc.perform(post("/api/notes").header("Authorization",auth(a)).header("X-Couple-Id",first.toString()).header("Idempotency-Key",UUID.randomUUID().toString()).contentType("application/json").content("{\"content\":\"Stale\",\"mode\":\"DRAFT\"}")).andExpect(status().isConflict());
         runner.runBatch();assertThat(jdbc.queryForObject("select count(*) from media_assets where couple_id=?",Integer.class,first)).isZero();
@@ -647,17 +729,26 @@ class CouplesPostgresIntegrationTests {
     }
     @Test void birthdayRemindersAndTheirDurableNotificationsStayPersonalAcrossDisconnect() throws Exception {
         a.verifyEmail();users.saveAndFlush(a);
-        var reminder=birthdays.create(a,new com.lifeorganizer.birthdays.BirthdayRequest("Personal birthday",11,7,"UTC"));
+        var reminder=birthdays.create(a,new com.lifeorganizer.birthdays.BirthdayRequest("Personal birthday",11,7,"Africa/Casablanca"));
         mvc.perform(get("/api/birthdays").header("Authorization",auth(b))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
         mvc.perform(delete("/api/birthdays/"+reminder.id()).header("Authorization",auth(b))).andExpect(status().isNotFound());
-        birthdayJobs.plan(reminder.id(),Instant.parse("2026-11-04T18:59:00Z"));
+        Instant midnight = Instant.parse("2026-11-03T23:00:00Z");
+        birthdayJobs.plan(reminder.id(), midnight.minusSeconds(1));
         assertThat(jdbc.queryForObject("select count(*) from birthday_notifications",Integer.class)).isZero();
-        birthdayJobs.plan(reminder.id(),Instant.parse("2026-11-04T19:00:00Z"));birthdayJobs.plan(reminder.id(),Instant.parse("2026-11-04T20:00:00Z"));
-        assertThat(jdbc.queryForObject("select count(*) from birthday_notifications",Integer.class)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("select count(*) from outbox_jobs where kind='BIRTHDAY_PUSH'",Integer.class)).isEqualTo(1);
+        var utcReminder = birthdays.create(a, new com.lifeorganizer.birthdays.BirthdayRequest("UTC birthday",11,4,"UTC"));
+        birthdays.create(a, new com.lifeorganizer.birthdays.BirthdayRequest("Not yet due",11,7,"UTC"));
+        var scanDate = java.time.LocalDate.of(2026, 11, 4);
+        birthdayJobs.scan(midnight, scanDate);
+        birthdays.create(a, new com.lifeorganizer.birthdays.BirthdayRequest("New birthday",11,7,"UTC"));
+        birthdayJobs.scan(Instant.parse("2026-11-04T12:00:00Z"), scanDate);
+        assertThat(jdbc.queryForList("select reminder_id from birthday_notifications where days_before=3", UUID.class))
+                .containsExactly(reminder.id());
+        assertThat(jdbc.queryForList("select reminder_id from birthday_notifications where days_before=1", UUID.class))
+                .containsExactly(utcReminder.id());
+        assertThat(jdbc.queryForObject("select count(*) from outbox_jobs where kind='BIRTHDAY_PUSH'",Integer.class)).isEqualTo(2);
         mvc.perform(get("/api/notifications").header("Authorization",auth(b))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
         pairing.disconnect(a);
-        mvc.perform(get("/api/birthdays").header("Authorization",auth(a))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/api/birthdays").header("Authorization",auth(a))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(4));
     }
 
     @Test void closedSpaceRetentionPurgesOnlyThatCoupleAndPreservesIndependentAccountsAndPersonalReminders() throws Exception {
@@ -752,13 +843,12 @@ class CouplesPostgresIntegrationTests {
         assertThatThrownBy(()->notes.conversation(a,Instant.now(),null,10)).isInstanceOf(IllegalArgumentException.class);
     }
 
-    @Test void expiredMessagesAreHiddenAndPhysicallyRemovedButPrivateAndScheduledNotesRemain() {
+    @Test void expiredMessagesAreHiddenAndPhysicallyRemovedButDraftsRemain() {
         var expired=notes.create(a,new com.lifeorganizer.notes.CoupleNoteService.Input("Expired",com.lifeorganizer.notes.CoupleNoteService.Mode.SEND,null),UUID.randomUUID());
         var recent=notes.create(b,new com.lifeorganizer.notes.CoupleNoteService.Input("Recent",com.lifeorganizer.notes.CoupleNoteService.Mode.SEND,null),UUID.randomUUID());
         var draft=notes.create(a,new com.lifeorganizer.notes.CoupleNoteService.Input("Keep draft",com.lifeorganizer.notes.CoupleNoteService.Mode.DRAFT,null),UUID.randomUUID());
-        var scheduled=notes.create(a,new com.lifeorganizer.notes.CoupleNoteService.Input("Keep scheduled",com.lifeorganizer.notes.CoupleNoteService.Mode.SCHEDULE,Instant.now().plusSeconds(86400)),UUID.randomUUID());
         jdbc.update("update notes set sent_at=current_timestamp-interval '8 days' where id=?",expired.id());
-        jdbc.update("update notes set created_at=current_timestamp-interval '30 days' where id in (?,?)",draft.id(),scheduled.id());
+        jdbc.update("update notes set created_at=current_timestamp-interval '30 days' where id=?",draft.id());
         assertThat(notes.conversation(a,null,null,10).messages()).extracting(com.lifeorganizer.notes.CoupleNoteService.NoteView::id).containsExactly(recent.id());
         assertThatThrownBy(()->notes.get(a,expired.id())).isInstanceOf(NoSuchElementException.class);
         assertThat(notes.list(a,"sent",0,50)).isEmpty();
@@ -767,7 +857,6 @@ class CouplesPostgresIntegrationTests {
         assertThat(jdbc.queryForObject("select count(*) from notes where id=?",Integer.class,expired.id())).isZero();
         assertThat(jdbc.queryForObject("select count(*) from partner_notifications where kind='NOTE' and resource_id=?",Integer.class,expired.id())).isZero();
         assertThat(notes.get(a,draft.id()).status()).isEqualTo("DRAFT");
-        assertThat(notes.get(a,scheduled.id()).status()).isEqualTo("SCHEDULED");
     }
 
     @Test void wishesHaveSeparateOwnerListsAndIdempotentCompletionWithinTheCurrentCoupleOnly() {

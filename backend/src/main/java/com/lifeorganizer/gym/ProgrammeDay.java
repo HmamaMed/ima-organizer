@@ -102,8 +102,4 @@ public class ProgrammeDay {
         exercises.add(exercise);
     }
 
-    /** Drops every assignment on this day — used when the owner re-saves the list wholesale. */
-    public void clearExercises() {
-        exercises.clear();
-    }
 }

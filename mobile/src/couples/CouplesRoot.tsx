@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { IonApp, IonIcon, IonLabel, IonPage, IonRefresher, IonRefresherContent, IonRouterOutlet, IonTabBar, IonTabButton, IonTabs } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
 import { Link, Redirect, Route, useHistory, useLocation } from 'react-router-dom';
-import { checkboxOutline, chevronForwardOutline, filmOutline, homeOutline, imagesOutline, mailOutline, notificationsOutline, personOutline, restaurantOutline, giftOutline, calendarOutline } from 'ionicons/icons';
+import { checkboxOutline, chevronForwardOutline, filmOutline, homeOutline, imagesOutline, mailOutline, notificationsOutline, personOutline, restaurantOutline, giftOutline, calendarOutline, barbellOutline, leafOutline } from 'ionicons/icons';
 import AppScreen from '../shared/ui/AppScreen';
 import BrandLogo from '../shared/ui/BrandLogo';
 import AppButton from '../shared/ui/AppButton';
@@ -15,6 +15,13 @@ import NotificationsPage from '../modules/notifications/NotificationsPage';
 import CouplesPushRegistration from './CouplesPushRegistration';
 import TodosPage from '../modules/todos/TodosPage';
 import WishesPage from '../modules/wishes/WishesPage';
+import AgiosPage from '../modules/agios/AgiosPage';
+import GymPage from '../modules/gym/GymPage';
+import ExerciseLibraryPage from '../modules/gym/ExerciseLibraryPage';
+import ProgrammesPage from '../modules/gym/ProgrammesPage';
+import ProgrammeEditorPage from '../modules/gym/ProgrammeEditorPage';
+import ProgressPage from '../modules/gym/ProgressPage';
+import SessionPage from '../modules/gym/SessionPage';
 import BackButtonHandler from '../shared/navigation/BackButtonHandler';
 import { CouplesSession } from './CouplesSession';
 import { useCouplesSession } from './sessionContext';
@@ -38,6 +45,8 @@ function Home() {
     { path: '/recipes', title: t('Nos recettes'), detail: t('À cuisiner et à savourer.'), icon: restaurantOutline, accent: 'gold' },
     { path: '/todos', title: t('Nos tâches'), detail: t('Chacun sa liste, le quotidien se partage.'), icon: checkboxOutline, accent: 'plum' },
     { path: '/wishes', title: t('Nos envies'), detail: t('Des idées pour se faire plaisir.'), icon: giftOutline, accent: 'rose' },
+    { path: '/gym', title: t('Gym'), detail: t('Programmes et séances d’entraînement.'), icon: barbellOutline, accent: 'gold' },
+    { path: '/agios', title: t('Agios'), detail: t('Intérêts et retraits de notre épargne.'), icon: leafOutline, accent: 'plum' },
     { path: '/inbox', title: t('Pour vous'), detail: t('Ses dernières attentions.'), icon: notificationsOutline, accent: 'plum' },
   ];
   return <IonPage lang={getLanguage()}><AppScreen className="content-safe-top couple-home" fixedContent={<IonRefresher slot="fixed" onIonRefresh={event => { void refreshState().finally(() => event.detail.complete()); }}><IonRefresherContent /></IonRefresher>}>
@@ -87,6 +96,13 @@ function Routes() {
     <Route exact path="/todos">{space.coupleId ? <TodosPage /> : <Redirect to="/home" />}</Route>
     <Route exact path="/wishes">{space.coupleId ? <WishesPage /> : <Redirect to="/home" />}</Route>
     <Route exact path="/inbox">{space.coupleId ? <CoupleInboxPage /> : <Redirect to="/home" />}</Route>
+    <Route exact path="/gym">{space.coupleId ? <GymPage /> : <Redirect to="/home" />}</Route>
+    <Route exact path="/gym/exercises">{space.coupleId ? <ExerciseLibraryPage /> : <Redirect to="/home" />}</Route>
+    <Route exact path="/gym/programmes">{space.coupleId ? <ProgrammesPage /> : <Redirect to="/home" />}</Route>
+    <Route exact path="/gym/programmes/:programmeId">{space.coupleId ? <ProgrammeEditorPage /> : <Redirect to="/home" />}</Route>
+    <Route exact path="/gym/progress">{space.coupleId ? <ProgressPage /> : <Redirect to="/home" />}</Route>
+    <Route exact path="/gym/day/:dayId">{space.coupleId ? <SessionPage /> : <Redirect to="/home" />}</Route>
+    <Route exact path="/agios">{space.coupleId ? <AgiosPage /> : <Redirect to="/home" />}</Route>
     <Route><Redirect to="/home" /></Route>
     </IonRouterOutlet>
     <IonTabBar slot="bottom" className="couple-tab-bar" aria-label={t("Navigation principale")}>

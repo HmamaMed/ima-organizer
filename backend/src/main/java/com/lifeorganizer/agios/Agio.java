@@ -16,6 +16,9 @@ public class Agio {
     @GeneratedValue
     private UUID id;
 
+    @Column(updatable = false)
+    private UUID coupleId;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
@@ -31,7 +34,8 @@ public class Agio {
 
     protected Agio() {}
 
-    public Agio(User user, BigDecimal amount, LocalDate date) {
+    public Agio(User user, BigDecimal amount, LocalDate date, UUID coupleId) {
+        this.coupleId = coupleId;
         this.user = user;
         this.amount = amount;
         this.date = date;

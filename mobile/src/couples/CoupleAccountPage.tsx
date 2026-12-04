@@ -94,7 +94,7 @@ export default function CoupleAccountPage() {
           await apiRequest('/api/identity/reauthenticate', { token, method: 'POST', body: { password } });
           await apiRequest('/api/couples/disconnect', { token, method: 'POST' }); await refreshState();
         }); }}>
-          <p>{t('Vous perdrez tous les deux l’accès à cet espace. Les invitations et les notes à venir seront annulées. Un futur couple créera un espace séparé.')}</p>
+          <p>{t('Vous perdrez tous les deux l’accès à cet espace. Les invitations seront annulées. Un futur couple créera un espace séparé.')}</p>
           <label className="couple-field">{t('Confirmez votre mot de passe')}<input type="password" autoComplete="current-password" required value={password} disabled={busy} onChange={event => setPassword(event.target.value)} /></label>
           <AppButton type="submit" variant="danger" disabled={busy} busy={working === 'disconnect'}>{t('Confirmer la déconnexion du couple')}</AppButton>
           <AppButton variant="secondary" disabled={busy} onClick={() => setDisconnect(false)}>{t('Garder notre espace')}</AppButton>

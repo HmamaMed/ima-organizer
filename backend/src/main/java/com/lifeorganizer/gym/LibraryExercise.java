@@ -28,6 +28,9 @@ public class LibraryExercise {
     @GeneratedValue
     private UUID id;
 
+    @Column(updatable = false)
+    private UUID coupleId;
+
     @Column(nullable = false)
     private String name;
 
@@ -53,6 +56,11 @@ public class LibraryExercise {
     }
 
     public LibraryExercise(String name, String imageUrl, String videoUrl, String instructions, MuscleGroup muscleGroup) {
+        this(name, imageUrl, videoUrl, instructions, muscleGroup, null);
+    }
+
+    public LibraryExercise(String name, String imageUrl, String videoUrl, String instructions, MuscleGroup muscleGroup, UUID coupleId) {
+        this.coupleId = coupleId;
         this.name = name;
         this.imageUrl = imageUrl;
         this.videoUrl = videoUrl;

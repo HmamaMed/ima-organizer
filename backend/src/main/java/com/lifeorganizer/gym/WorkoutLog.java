@@ -33,6 +33,9 @@ public class WorkoutLog {
     @GeneratedValue
     private UUID id;
 
+    @Column(updatable = false)
+    private UUID coupleId;
+
     @Column(name = "workout_day_id", nullable = false)
     private UUID programmeDayId;
 
@@ -46,7 +49,8 @@ public class WorkoutLog {
         // for JPA
     }
 
-    public WorkoutLog(UUID programmeDayId, UUID userId, Instant completedAt) {
+    public WorkoutLog(UUID programmeDayId, UUID userId, Instant completedAt, UUID coupleId) {
+        this.coupleId = coupleId;
         this.programmeDayId = programmeDayId;
         this.userId = userId;
         this.completedAt = completedAt;

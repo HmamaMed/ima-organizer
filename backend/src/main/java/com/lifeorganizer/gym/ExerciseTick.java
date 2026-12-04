@@ -27,6 +27,9 @@ public class ExerciseTick {
     @GeneratedValue
     private UUID id;
 
+    @Column(updatable = false)
+    private UUID coupleId;
+
     @Column(nullable = false)
     private UUID dayExerciseId;
 
@@ -43,7 +46,8 @@ public class ExerciseTick {
         // for JPA
     }
 
-    public ExerciseTick(UUID dayExerciseId, UUID userId, LocalDate tickDate) {
+    public ExerciseTick(UUID dayExerciseId, UUID userId, LocalDate tickDate, UUID coupleId) {
+        this.coupleId = coupleId;
         this.dayExerciseId = dayExerciseId;
         this.userId = userId;
         this.tickDate = tickDate;

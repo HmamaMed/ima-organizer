@@ -1,6 +1,8 @@
 package com.lifeorganizer.agios;
 
+import com.lifeorganizer.auth.User;
 import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,21 +18,21 @@ public class AgiosController {
     public AgiosController(AgiosService service) { this.service = service; }
 
     @GetMapping
-    public AgiosTrackerResponse tracker() { return service.tracker(); }
+    public AgiosTrackerResponse tracker(@AuthenticationPrincipal User user) { return service.tracker(user); }
 
     @PostMapping
-    public ResponseEntity<AgioResponse> create(@Valid @RequestBody AgioRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
+    public ResponseEntity<AgioResponse> create(@AuthenticationPrincipal User user, @Valid @RequestBody AgioRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(user, request));
     }
 
     @PutMapping("/{id}")
-    public AgioResponse update(@PathVariable UUID id, @Valid @RequestBody AgioRequest request) {
-        return service.update(id, request);
+    public AgioResponse update(@AuthenticationPrincipal User user, @PathVariable UUID id, @Valid @RequestBody AgioRequest request) {
+        return service.update(user, id, request);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        service.delete(id);
+    public ResponseEntity<Void> delete(@AuthenticationPrincipal User user, @PathVariable UUID id) {
+        service.delete(user, id);
         return ResponseEntity.noContent().build();
     }
 }

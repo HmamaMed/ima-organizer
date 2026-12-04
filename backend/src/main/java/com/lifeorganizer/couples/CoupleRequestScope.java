@@ -28,6 +28,6 @@ public class CoupleRequestScope implements WebMvcConfigurer {
                 if (!current) throw new IllegalStateException("Your couple has changed. Reopen your space before trying again.");
                 return true;
             }
-        }).addPathPatterns("/api/notes/**","/api/watchlist/**","/api/memories/**","/api/inbox/**","/api/recipes/**","/api/wishes/**", "/api/todos/**");
+        }).addPathPatterns("/api/notes/**","/api/watchlist/**","/api/memories/**","/api/inbox/**","/api/recipes/**","/api/wishes/**", "/api/todos/**", "/api/gym/**", "/api/agios/**");
     }
 }

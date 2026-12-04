@@ -119,7 +119,6 @@ public class CoupleService {
         jdbc.update("update couple_invitations set revoked_at = current_timestamp where couple_id = ? and revoked_at is null and consumed_at is null",scope);
         jobs.cancelCouple(scope);
         jobs.enqueue("CLOSED_COUPLE_CLEANUP",scope,scope,"closed-couple-cleanup:"+scope,Instant.now().plusSeconds(retentionDays*86400L));
-        jdbc.update("update notes set status = 'CANCELLED' where couple_id = ? and status = 'SCHEDULED'",scope);
         for (UUID group:jdbc.queryForList("select id from memory_groups where couple_id = ?",UUID.class,scope)) {
             jdbc.update("update memory_groups set deleted_at = current_timestamp where id = ?",group);
             jobs.enqueue("MEMORY_CLEANUP",group,scope,"memory-cleanup:"+group,Instant.now());

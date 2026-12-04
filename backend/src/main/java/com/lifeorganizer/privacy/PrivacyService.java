@@ -53,6 +53,9 @@ public class PrivacyService {
         data.put("wishes",jdbc.queryForList("select id from wishes where couple_id=? and owner_id=?",UUID.class,space.coupleId(),user.getId()).stream().map(id->wishes.get(user,id)).toList());
         data.put("recipeContributions",jdbc.queryForList("select id from recipes where couple_id=? and creator_id=?",UUID.class,space.coupleId(),user.getId()).stream().map(id->recipes.get(user,id)).toList());
         data.put("todos",jdbc.queryForList("select id,title,details,created_at,completed_at from todos where couple_id=? and owner_id=?",space.coupleId(),user.getId()));
+        data.put("exerciseTicks",jdbc.queryForList("select day_exercise_id,tick_date,completed_at from exercise_ticks where couple_id=? and user_id=?",space.coupleId(),user.getId()));
+        data.put("workoutLogs",jdbc.queryForList("select workout_day_id,completed_at from workout_logs where couple_id=? and user_id=?",space.coupleId(),user.getId()));
+        data.put("agios",jdbc.queryForList("select id,amount,credit_date,created_at from agios where couple_id=? and user_id=?",space.coupleId(),user.getId()));
         data.put("watchReviews",jdbc.queryForList("select item_id,rating,comment,updated_at from watch_reviews where couple_id=? and user_id=?",space.coupleId(),user.getId()));
         return data;
     }

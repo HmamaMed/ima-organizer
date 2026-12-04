@@ -27,6 +27,9 @@ public class Programme {
     @GeneratedValue
     private UUID id;
 
+    @Column(updatable = false)
+    private UUID coupleId;
+
     @Column(nullable = false)
     private String name;
 
@@ -48,6 +51,11 @@ public class Programme {
     }
 
     public Programme(String name, String description, boolean active) {
+        this(name, description, active, null);
+    }
+
+    public Programme(String name, String description, boolean active, UUID coupleId) {
+        this.coupleId = coupleId;
         this.name = name;
         this.description = description;
         this.active = active;

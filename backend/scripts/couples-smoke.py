@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the isolated local couples stack through HTTP, SMTP and private S3. Never uses personal accounts."""
-import argparse, datetime, io, json, math, re, secrets, struct, time, urllib.error, urllib.parse, urllib.request, wave, zlib
+import argparse, io, json, math, re, secrets, struct, time, urllib.error, urllib.parse, urllib.request, wave, zlib
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--base', default='http://localhost:8082')
@@ -77,8 +77,8 @@ def upload(path, token, content, kind, expected=201):
     return result['id'] if expected == 201 else result
 
 
-def create(path, token, body):
-    return api(path, body, token, expected=201, headers={'Idempotency-Key': secrets.token_hex(16)[:8] + '-1234-4234-8234-' + secrets.token_hex(6)})
+def create(path, token, body, expected=201):
+    return api(path, body, token, expected=expected, headers={'Idempotency-Key': secrets.token_hex(16)[:8] + '-1234-4234-8234-' + secrets.token_hex(6)})
 
 
 try:
@@ -105,9 +105,7 @@ try:
         note = create('/api/notes', sender, {'content': 'Two-way delivery', 'mode': 'SEND'})
         assert note['id'] in [item['id'] for item in api('/api/notes?view=received', token=recipient)]
         api('/api/notes/' + note['id'], token=c, expected=404)
-    due = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(seconds=3)).isoformat()
-    scheduled = create('/api/notes', a, {'content': 'Durable scheduled delivery', 'mode': 'SCHEDULE', 'scheduledFor': due})
-    wait_for(lambda: scheduled['id'] in [item['id'] for item in api('/api/notes?view=received', token=b)])
+    create('/api/notes', a, {'content': 'Scheduling is retired', 'mode': 'SCHEDULE'}, expected=400)
     moment_ids = []
     for owner in (a, b, c):
         group = create('/api/memories/groups', owner, {'name': 'Smoke moments'})
@@ -142,7 +140,7 @@ try:
     api('/api/notes?view=sent', token=a, expected=403)
     api('/api/memories', token=b, expected=403)
     assert len(api('/api/birthdays', token=a)) == 1
-    print('PASS: four verified accounts, two isolated couples, invitations, both note directions, private drafts, scheduled jobs, private photo/audio storage, memories, wishes, recipes, personal birthdays and disconnect.', flush=True)
+    print('PASS: four verified accounts, two isolated couples, invitations, both note directions, private drafts, private photo/audio storage, memories, wishes, recipes, personal birthdays and disconnect.', flush=True)
 finally:
     if not args.keep:
         for email in created:

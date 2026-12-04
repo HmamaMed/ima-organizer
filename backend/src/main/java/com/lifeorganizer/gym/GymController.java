@@ -20,13 +20,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Gym coach API.
- *
- * Authoring (library + programmes) is OWNER-only; reading the plan and
- * recording progress is open to both roles, so the owner can train alongside
- * her and each can see the other's ticks.
- */
+/** Both partners can manage the shared plan and record their own progress. */
 @RestController
 @RequestMapping("/api/gym")
 public class GymController {
@@ -40,98 +34,98 @@ public class GymController {
     // ---------------------------------------------------------------- library
 
     @GetMapping("/exercises")
-    public List<LibraryExerciseResponse> listExercises() {
-        return gymService.listExercises();
+    public List<LibraryExerciseResponse> listExercises(@AuthenticationPrincipal User user) {
+        return gymService.listExercises(user);
     }
 
     @PostMapping("/exercises")
-    @PreAuthorize("hasRole('OWNER')")
-    public ResponseEntity<LibraryExerciseResponse> createExercise(@Valid @RequestBody LibraryExerciseRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(gymService.createExercise(request));
+    @PreAuthorize("hasRole('OWNER') or @gymService.couplesMode")
+    public ResponseEntity<LibraryExerciseResponse> createExercise(@AuthenticationPrincipal User user, @Valid @RequestBody LibraryExerciseRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(gymService.createExercise(user, request));
     }
 
     @PutMapping("/exercises/{id}")
-    @PreAuthorize("hasRole('OWNER')")
-    public LibraryExerciseResponse updateExercise(@PathVariable UUID id,
+    @PreAuthorize("hasRole('OWNER') or @gymService.couplesMode")
+    public LibraryExerciseResponse updateExercise(@AuthenticationPrincipal User user, @PathVariable UUID id,
                                                   @Valid @RequestBody LibraryExerciseRequest request) {
-        return gymService.updateExercise(id, request);
+        return gymService.updateExercise(user, id, request);
     }
 
     @DeleteMapping("/exercises/{id}")
-    @PreAuthorize("hasRole('OWNER')")
-    public ResponseEntity<Void> deleteExercise(@PathVariable UUID id) {
-        gymService.deleteExercise(id);
+    @PreAuthorize("hasRole('OWNER') or @gymService.couplesMode")
+    public ResponseEntity<Void> deleteExercise(@AuthenticationPrincipal User user, @PathVariable UUID id) {
+        gymService.deleteExercise(user, id);
         return ResponseEntity.noContent().build();
     }
 
     // ------------------------------------------------------------- programmes
 
-    /** What the recipient sees — 204 while the owner hasn't built anything yet. */
+    /** Returns 204 until the first programme is created. */
     @GetMapping("/programmes/active")
-    public ResponseEntity<ProgrammeResponse> getActiveProgramme() {
-        return gymService.getActiveProgramme()
+    public ResponseEntity<ProgrammeResponse> getActiveProgramme(@AuthenticationPrincipal User user) {
+        return gymService.getActiveProgramme(user)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @GetMapping("/programmes")
-    @PreAuthorize("hasRole('OWNER')")
-    public List<ProgrammeResponse> listProgrammes() {
-        return gymService.listProgrammes();
+    @PreAuthorize("hasRole('OWNER') or @gymService.couplesMode")
+    public List<ProgrammeResponse> listProgrammes(@AuthenticationPrincipal User user) {
+        return gymService.listProgrammes(user);
     }
 
     @GetMapping("/programmes/{id}")
-    @PreAuthorize("hasRole('OWNER')")
-    public ProgrammeResponse getProgramme(@PathVariable UUID id) {
-        return gymService.getProgramme(id);
+    @PreAuthorize("hasRole('OWNER') or @gymService.couplesMode")
+    public ProgrammeResponse getProgramme(@AuthenticationPrincipal User user, @PathVariable UUID id) {
+        return gymService.getProgramme(user, id);
     }
 
     @PostMapping("/programmes")
-    @PreAuthorize("hasRole('OWNER')")
-    public ResponseEntity<ProgrammeResponse> createProgramme(@Valid @RequestBody ProgrammeRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(gymService.createProgramme(request));
+    @PreAuthorize("hasRole('OWNER') or @gymService.couplesMode")
+    public ResponseEntity<ProgrammeResponse> createProgramme(@AuthenticationPrincipal User user, @Valid @RequestBody ProgrammeRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(gymService.createProgramme(user, request));
     }
 
     @PutMapping("/programmes/{id}")
-    @PreAuthorize("hasRole('OWNER')")
-    public ProgrammeResponse updateProgramme(@PathVariable UUID id, @Valid @RequestBody ProgrammeRequest request) {
-        return gymService.updateProgramme(id, request);
+    @PreAuthorize("hasRole('OWNER') or @gymService.couplesMode")
+    public ProgrammeResponse updateProgramme(@AuthenticationPrincipal User user, @PathVariable UUID id, @Valid @RequestBody ProgrammeRequest request) {
+        return gymService.updateProgramme(user, id, request);
     }
 
     @DeleteMapping("/programmes/{id}")
-    @PreAuthorize("hasRole('OWNER')")
-    public ResponseEntity<Void> deleteProgramme(@PathVariable UUID id) {
-        gymService.deleteProgramme(id);
+    @PreAuthorize("hasRole('OWNER') or @gymService.couplesMode")
+    public ResponseEntity<Void> deleteProgramme(@AuthenticationPrincipal User user, @PathVariable UUID id) {
+        gymService.deleteProgramme(user, id);
         return ResponseEntity.noContent().build();
     }
 
     // ------------------------------------------------------------------- days
 
     @PostMapping("/programmes/{id}/days")
-    @PreAuthorize("hasRole('OWNER')")
-    public ResponseEntity<ProgrammeDayResponse> addDay(@PathVariable UUID id,
+    @PreAuthorize("hasRole('OWNER') or @gymService.couplesMode")
+    public ResponseEntity<ProgrammeDayResponse> addDay(@AuthenticationPrincipal User user, @PathVariable UUID id,
                                                        @Valid @RequestBody ProgrammeDayRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(gymService.addDay(id, request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(gymService.addDay(user, id, request));
     }
 
     @PutMapping("/days/{dayId}")
-    @PreAuthorize("hasRole('OWNER')")
-    public ProgrammeDayResponse updateDay(@PathVariable UUID dayId, @Valid @RequestBody ProgrammeDayRequest request) {
-        return gymService.updateDay(dayId, request);
+    @PreAuthorize("hasRole('OWNER') or @gymService.couplesMode")
+    public ProgrammeDayResponse updateDay(@AuthenticationPrincipal User user, @PathVariable UUID dayId, @Valid @RequestBody ProgrammeDayRequest request) {
+        return gymService.updateDay(user, dayId, request);
     }
 
     @DeleteMapping("/days/{dayId}")
-    @PreAuthorize("hasRole('OWNER')")
-    public ResponseEntity<Void> deleteDay(@PathVariable UUID dayId) {
-        gymService.deleteDay(dayId);
+    @PreAuthorize("hasRole('OWNER') or @gymService.couplesMode")
+    public ResponseEntity<Void> deleteDay(@AuthenticationPrincipal User user, @PathVariable UUID dayId) {
+        gymService.deleteDay(user, dayId);
         return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/days/{dayId}/exercises")
-    @PreAuthorize("hasRole('OWNER')")
-    public ProgrammeDayResponse setDayExercises(@PathVariable UUID dayId,
+    @PreAuthorize("hasRole('OWNER') or @gymService.couplesMode")
+    public ProgrammeDayResponse setDayExercises(@AuthenticationPrincipal User user, @PathVariable UUID dayId,
                                                 @Valid @RequestBody DayExercisesRequest request) {
-        return gymService.setDayExercises(dayId, request);
+        return gymService.setDayExercises(user, dayId, request);
     }
 
     // --------------------------------------------------------------- progress
@@ -140,25 +134,25 @@ public class GymController {
     @PostMapping("/ticks")
     public ResponseEntity<ExerciseTickResponse> setTick(@Valid @RequestBody TickRequest request,
                                                         @AuthenticationPrincipal User user) {
-        return gymService.setTick(request, user.getId())
+        return gymService.setTick(user, request)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @GetMapping("/ticks")
-    public List<ExerciseTickResponse> getTicks(@RequestParam(defaultValue = "60") int days) {
-        return gymService.getTicks(LocalDate.now().minusDays(days));
+    public List<ExerciseTickResponse> getTicks(@AuthenticationPrincipal User user, @RequestParam(defaultValue = "60") int days) {
+        return gymService.getTicks(user, LocalDate.now().minusDays(days));
     }
 
     @PostMapping("/log")
     public ResponseEntity<WorkoutLogResponse> logCompletion(@Valid @RequestBody WorkoutLogRequest request,
                                                             @AuthenticationPrincipal User user) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(gymService.logCompletion(request.programmeDayId(), user.getId()));
+                .body(gymService.logCompletion(user, request.programmeDayId()));
     }
 
     @GetMapping("/log")
-    public List<WorkoutLogResponse> getLogs() {
-        return gymService.getLogs();
+    public List<WorkoutLogResponse> getLogs(@AuthenticationPrincipal User user) {
+        return gymService.getLogs(user);
     }
 }

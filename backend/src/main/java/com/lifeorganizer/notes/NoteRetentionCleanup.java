@@ -24,7 +24,6 @@ public class NoteRetentionCleanup {
                 delete from partner_notifications where kind='NOTE' and resource_id in (select id from expired) returning id
             ), jobs as (
                 delete from outbox_jobs where
-                  (kind='NOTE_DELIVERY' and resource_id in (select id from expired)) or
                   (kind='PARTNER_PUSH' and resource_id in (select id from notifications))
             ), removed as (
                 delete from notes where id in (select id from expired) returning id

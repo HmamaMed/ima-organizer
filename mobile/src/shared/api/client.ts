@@ -70,7 +70,7 @@ export async function apiRequest<T>(
       // ignore non-JSON error bodies
     }
     if (response.status === 401) onUnauthorized?.(token ?? undefined);
-    if (response.status === 403 && /^\/api\/(notes|memories|watchlist|inbox|recipes|wishes)(\/|$)/.test(path)) onScopeChange?.();
+    if (response.status === 403 && /^\/api\/(notes|memories|watchlist|inbox|recipes|wishes|gym|agios)(\/|$)/.test(path)) onScopeChange?.();
     if (response.status === 409 && message.startsWith('Your couple has changed.')) onScopeChange?.();
     throw new ApiError(response.status, message);
   }

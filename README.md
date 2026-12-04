@@ -11,19 +11,21 @@ Between Us is a private, mobile-first space for two partners to share everyday l
 | Area | What it does |
 | --- | --- |
 | Accounts and pairing | Sign in, manage your account and invite a partner into a shared space. Registration, email verification and password recovery depend on server configuration. |
-| Notes | A two-way conversation with drafts, scheduled messages and loading older messages. Delivered messages expire after seven days; drafts and future scheduled notes remain until sent. |
+| Notes | A two-way conversation with private drafts and older-message pagination. Delivered messages expire after seven days. |
 | Moments | Share photos, captions and optional uploaded audio in groups. Each group and its media expire 72 hours after the group is created. |
 | Wishes | Separate personal and partner wish lists, categories, photos, links and a reversible fulfilled state. Each author controls editing and deletion. |
 | To-Dos | Separate personal and partner task lists, with completion, editing and deletion controlled by each author. |
 | Watchlist | Shared films and series, viewing status, search and filters, with separate ratings and reviews for each partner. |
 | Recipes | Shared recipes with servings, duration, ordered ingredients and steps, tips and favorites. |
+| Gym | Both partners can add exercises and edit shared programmes. Each logs their own workouts and can view both partners’ progress. |
+| Agios | Track savings interest credits and withdrawals for both partners, with separate balances in MAD. |
 | Birthdays | Personal birthday reminders and a personal notification inbox, independent of the shared space. |
 | Partner inbox | Partner activity notifications, notification preferences and Android push delivery through Firebase. |
 | Account and privacy | Name, language and timezone settings, sessions/devices, data export, disconnect, reporting and account deletion. |
 
 Shared data is scoped to the current couple. Unsent notes remain private to their author. Wish photos persist independently of temporary moments. Sign-in survives app restarts within the server's 30-day session lifetime: Android saves only the rotating refresh token using Android Keystore encryption in a file excluded from backup; browsers use an HttpOnly session cookie. Passwords and access tokens are never saved to persistent app storage. Logout, device/session revocation, password reset and account deletion invalidate the session.
 
-The current interface starts at `mobile/src/App.tsx` and uses `mobile/src/couples/CouplesRoot.tsx`. It replaces an earlier personal birthday-gift app; the retired gym, interest tracker, countdown and original personal screens are no longer part of the frontend. Backend compatibility endpoints remain alongside the current APIs.
+The current interface starts at `mobile/src/App.tsx` and uses `mobile/src/couples/CouplesRoot.tsx`. It replaces an earlier personal birthday-gift app; the retired countdown and other original personal screens are no longer part of the frontend. Backend compatibility endpoints remain alongside the current APIs.
 
 ## Design
 
@@ -59,7 +61,7 @@ Shared styles live in `mobile/src/index.css`, `mobile/src/theme/variables.css`, 
 ```text
 mobile/
   src/couples/           Accounts, pairing, home, conversation, moments and privacy
-  src/modules/           Birthdays, notifications, recipes, watchlist and wishes
+  src/modules/           Birthdays, notifications, recipes, watchlist, wishes, to-dos, Gym and Agios
   src/shared/            API client, session bridge, UI, navigation and translations
   src/assets/            Brand and empty-state illustrations
   public/                Fonts and browser icons
@@ -144,7 +146,11 @@ The hosted Docker build uses same-origin API calls. Android/separate frontend bu
 
 Validate changes before deploying. After startup, check `/api/privacy/policy`, `/api/identity/config` and the changed feature with approved accounts. Final App Links/signing, real-device push and session checks, monitoring, backup/restore drills and public-release validation remain release work. Billing is not implemented.
 
-Background jobs, birthday planning, note retention and identity cleanup run together every 12 minutes (UTC minutes 00, 12, 24, 36 and 48). `COUPLES_BACKGROUND_CRON` can override this shared schedule. The production connection pool releases idle connections after about a minute and disables keepalive pings, allowing Neon to sleep between cycles when no other traffic queries it. Earlier `app.jobs.delay-ms`, `app.birthdays.scan-ms` and `app.identity.maintenance-ms` settings no longer control these jobs. Scheduled messages, queued email and push delivery can wait until the next cycle, and longer during outages, retries or a backlog. Free Render instances run no jobs while asleep; overdue durable jobs resume at the next cycle after wakeup. Birthday planning still uses the current day's delivery window and does not backfill days missed while asleep. App activity, other database clients and frequent restarts can still prevent Neon from sleeping. This reduces idle usage but does not guarantee staying within the free allowance or restore an exhausted quota.
+Birthday planning runs daily at midnight in `Africa/Casablanca` and records the completed day across restarts. If the app is asleep at midnight, its first background cycle after waking checks the current day. Reminder dates use each reminder’s selected time zone. Days spent entirely offline are skipped.
+
+Push and email delivery, note retention, and identity cleanup use a shared 12-minute cycle. `COUPLES_BACKGROUND_CRON` can override that cycle without shifting the midnight birthday check. Birthday pushes are delivered through the shared queue.
+
+The production connection pool releases idle connections after about a minute and disables keepalive pings. Flyway converts pending scheduled messages to private drafts and removes the old delivery jobs.
 
 ### SMTP setup and public registration
 

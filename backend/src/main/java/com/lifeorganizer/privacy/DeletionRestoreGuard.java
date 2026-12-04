@@ -26,7 +26,7 @@ public class DeletionRestoreGuard {
             jdbc.update("update couples set status='CLOSED',closed_at=coalesce(closed_at,current_timestamp) where id=?",couple);
             jdbc.update("update couple_memberships set left_at=current_timestamp where couple_id=? and left_at is null",couple);
             jdbc.update("update couple_invitations set revoked_at=current_timestamp where couple_id=? and revoked_at is null",couple);
-            jdbc.update("update notes set status='CANCELLED' where couple_id=? and status='SCHEDULED'",couple);jobs.cancelCouple(couple);
+            jobs.cancelCouple(couple);
             for(UUID group:jdbc.queryForList("select id from memory_groups where couple_id=?",UUID.class,couple)){
                 jdbc.update("update memory_groups set deleted_at=current_timestamp where id=? and couple_id=?",group,couple);
                 jobs.enqueue("MEMORY_CLEANUP",group,couple,"restore-memory-cleanup:"+group,Instant.now());

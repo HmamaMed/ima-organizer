@@ -14,4 +14,7 @@ public interface ExerciseTickRepository extends JpaRepository<ExerciseTick, UUID
     List<ExerciseTick> findAllByTickDateGreaterThanEqual(LocalDate from);
 
     Optional<ExerciseTick> findByDayExerciseIdAndUserIdAndTickDate(UUID dayExerciseId, UUID userId, LocalDate tickDate);
+
+    List<ExerciseTick> findAllByCoupleIdAndTickDateGreaterThanEqual(UUID coupleId, LocalDate from);
+    Optional<ExerciseTick> findByDayExerciseIdAndUserIdAndTickDateAndCoupleId(UUID dayExerciseId, UUID userId, LocalDate tickDate, UUID coupleId);
 }
