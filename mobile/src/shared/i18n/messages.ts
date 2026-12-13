@@ -1,5 +1,9 @@
 /** Interface copy only; user-authored content is never translated. */
 export const en: Record<string, string> = {
+  "Agrandir l’image": "Enlarge image",
+  "Agrandir l’image : {name}": "Enlarge image: {name}",
+  "Image": "Image",
+  "Voir les détails de {title}": "View details for {title}",
   "Agios": "Savings Interest",
   "vous@exemple.com": "you@example.com",
   "Programmes et séances d’entraînement.": "Workout programmes and sessions.",
@@ -639,6 +643,9 @@ export const en: Record<string, string> = {
 };
 
 export const fr: Record<string, string> = {
+  "Enlarge image": "Agrandir l’image",
+  "Enlarge image: {name}": "Agrandir l’image : {name}",
+  "View details for {title}": "Voir les détails de {title}",
   "Our words, our moments, our everyday life.": "Nos mots, nos moments, notre quotidien.",
   "25 MB per file, 16 megapixels per photo. This moment expires with its collection, 72 hours after the collection was created.": "25 Mo par fichier, 16 mégapixels par photo. Ce moment expirera avec son groupe, 72 heures après la création du groupe.",
   "? You will both be able to share notes and moments.": "? Chacun pourra partager ses notes et ses moments.",

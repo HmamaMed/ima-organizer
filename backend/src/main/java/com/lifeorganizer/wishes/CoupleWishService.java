@@ -22,13 +22,17 @@ public class CoupleWishService {
     private RowMapper<Wish> mapper(){return(r,n)->{String key=r.getString("object_key");return new Wish(r.getObject("id",UUID.class),r.getString("title"),WishCategory.valueOf(r.getString("category")),r.getString("details"),r.getString("link"),r.getObject("photo_id",UUID.class),key==null?null:storage.readUrl(key,null,Instant.now()),r.getTimestamp("created_at").toInstant(),r.getObject("owner_id",UUID.class),r.getString("owner_name"),r.getTimestamp("completed_at")==null?null:r.getTimestamp("completed_at").toInstant());};}
     private static final String SELECT="select w.*,u.name owner_name,p.object_key from wishes w join users u on u.id=w.owner_id left join wish_photos p on p.id=w.photo_id ";
     @Transactional(readOnly=true) public List<Wish> list(User user,int page,int size){return list(user,page,size,"all");}
-    @Transactional(readOnly=true) public List<Wish> list(User user,int page,int size,String owner){
+    @Transactional(readOnly=true) public List<Wish> list(User user,int page,int size,String owner){return list(user,page,size,owner,"all",null);}
+    @Transactional(readOnly=true) public List<Wish> list(User user,int page,int size,String owner,String status,WishCategory category){
         UUID scope=access.requireScope(user);
         String filter=switch(owner){case "all"->"";case "mine"->" and w.owner_id=?";case "partner"->" and w.owner_id<>?";default->throw new IllegalArgumentException("Choose mine, partner or all");};
+        filter+=switch(status){case "all"->"";case "open"->" and w.completed_at is null";case "done"->" and w.completed_at is not null";default->throw new IllegalArgumentException("Choose all, open or done");};
         var parameters=new ArrayList<Object>();parameters.add(scope);
         if(!owner.equals("all"))parameters.add(user.getId());
+        if(category!=null){filter+=" and w.category=?";parameters.add(category.name());}
         parameters.add(Math.clamp(size,1,100));parameters.add(Math.max(0,page)*(long)Math.clamp(size,1,100));
-        return jdbc.query(SELECT+"where w.couple_id=?"+filter+" order by w.created_at desc,w.id desc limit ? offset ?",mapper(),parameters.toArray());
+        // Wishes still to fulfil come first, so paging matches what the list shows.
+        return jdbc.query(SELECT+"where w.couple_id=?"+filter+" order by (w.completed_at is not null),w.created_at desc,w.id desc limit ? offset ?",mapper(),parameters.toArray());
     }
     public record Completion(@jakarta.validation.constraints.NotNull Boolean completed){}
     @Transactional public Wish complete(User user,UUID id,boolean completed){

@@ -3,6 +3,7 @@ import { IonContent, IonIcon, IonModal } from '@ionic/react';
 import { closeOutline, playCircleOutline, timerOutline, repeatOutline } from 'ionicons/icons';
 import type { DayExercise, LibraryExercise } from '../gymApi';
 import { muscleGroupLabel } from '../gymApi';
+import ZoomableImage from '../../../shared/ui/ZoomableImage';
 
 interface ExerciseDetailSheetProps {
   /** The library entry to show. */
@@ -37,7 +38,7 @@ export default function ExerciseDetailSheet({
             </button>
 
             {exercise.imageUrl ? (
-              <img className="ex-sheet__image" src={exercise.imageUrl} alt="" />
+              <ZoomableImage className="ex-sheet__image" src={exercise.imageUrl} alt={exercise.name} />
             ) : null}
 
             <div className="ex-sheet__body">

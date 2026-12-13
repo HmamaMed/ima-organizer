@@ -178,3 +178,4 @@
 .memories-toolbar { margin-bottom: 20px; }
 @media (max-width: 359px) { .home-card { padding: 14px; gap: 12px; } .home-card__arrow { top: 26px; right: 10px; } }
 @media (hover: hover) { .home-card:hover { border-color: var(--home-accent); box-shadow: 0 4px 14px rgb(41 35 42 / 5%); transform: translateY(-2px); } .home-personal__links a:hover, .account-section > summary:hover { background: var(--lo-bg); } }
+.couple-card .lo-zoomable { border-radius: 12px; }

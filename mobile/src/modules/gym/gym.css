@@ -1215,3 +1215,10 @@
     display: none;
   }
 }
+
+/* Tappable exercise images (open full screen). */
+.lib-card__frame { border-radius: 12px; }
+.ex-row--media { grid-template-columns: 48px 56px minmax(0, 1fr) 48px; gap: 10px; }
+.ex-row__thumb-frame { width: 56px; height: 56px; border-radius: 12px; }
+.ex-row__thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 12px; background: var(--lo-bg); }
+.ex-row--done .ex-row__thumb { opacity: .6; }

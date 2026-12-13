@@ -19,6 +19,7 @@ import AppButton from '../../shared/ui/AppButton';
 import './gym.css';
 import ExerciseDetailSheet from './components/ExerciseDetailSheet';
 import Celebration from './components/Celebration';
+import ZoomableImage from '../../shared/ui/ZoomableImage';
 import {
   fetchActiveProgramme,
   fetchLogs,
@@ -214,7 +215,7 @@ export default function SessionPage() {
               {day.exercises.map((item) => {
                 const on = tickedIds.has(item.id);
                 return (
-                  <div key={item.id} className={`ex-row ${on ? 'ex-row--done' : ''}`}>
+                  <div key={item.id} className={`ex-row ${on ? 'ex-row--done' : ''} ${item.exercise.imageUrl ? 'ex-row--media' : ''}`}>
                     <button
                       type="button"
                       className="ex-row__tick"
@@ -228,6 +229,7 @@ export default function SessionPage() {
                       <IonIcon icon={on ? checkmarkCircle : ellipseOutline} />
                     </button>
 
+                    {item.exercise.imageUrl && <ZoomableImage className="ex-row__thumb" frameClassName="lo-zoomable--inline ex-row__thumb-frame" hint={false} src={item.exercise.imageUrl} alt={item.exercise.name} />}
                     <div className="ex-row__body">
                       <span className="ex-row__name">{item.exercise.name}</span>
                       <span className="ex-row__meta">

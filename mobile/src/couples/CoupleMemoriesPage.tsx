@@ -10,6 +10,7 @@ import ConfirmSheet from '../shared/ui/ConfirmSheet';
 import { apiRequest, apiUpload, ApiError } from '../shared/api/client';
 import { useCouplesSession } from './sessionContext';
 import { markRead } from './unread';
+import ZoomableImage from '../shared/ui/ZoomableImage';
 
 interface Group { id: string; name: string; description: string | null; creatorId: string; creatorName: string; createdAt: string; expiresAt: string }
 interface Moment { id: string; groupId: string; creatorId: string; creatorName: string; caption: string | null; memoryDate: string; photoUrl: string; audioUrl: string | null; createdAt: string; expiresAt: string }
@@ -38,7 +39,7 @@ function MomentComposer({ groups, onSaved, onClose }: { groups: Group[]; onSaved
   return <form className="couple-card couple-form" onSubmit={save}><h2>{t("Partager un moment")}</h2>
     <label>{t("Votre groupe")}<select value={groupId} disabled={busy || !!uploads.current.photo} onChange={e => { setGroupId(e.target.value); uploads.current = {}; }} required>{groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}</select></label>
     <label>{t("Une photo JPEG ou PNG")}<input type="file" accept="image/jpeg,image/png" required={!photo} disabled={busy} onChange={e => { setPhoto(e.target.files?.[0] ?? null); uploads.current.photo = undefined; }} /></label>
-    {photo && preview && <img className="couple-photo" src={preview} alt={t("Aperçu de votre photo")} />}
+    {photo && preview && <ZoomableImage className="couple-photo" src={preview} alt={t("Aperçu de votre photo")} />}
     <label>{t("Un enregistrement audio (facultatif, 60 secondes maximum)")}<input type="file" accept="audio/*" disabled={busy} onChange={e => { setAudio(e.target.files?.[0] ?? null); uploads.current.audio = undefined; }} /></label>
     <label>{t("Quelques mots")}<textarea maxLength={4000} value={caption} onChange={e => setCaption(e.target.value)} disabled={busy} /></label>
     <label>{t("Date du moment")}<input type="date" required value={memoryDate} onChange={e => setMemoryDate(e.target.value)} disabled={busy} /></label>
@@ -97,7 +98,7 @@ export default function CoupleMemoriesPage() {
     </div>}
     {loading && !moments.length && <FeedbackState kind="loading" heading={t("On retrouve vos moments…")} />}
     {!loading && !moments.length && <FeedbackState kind="empty" illustration="memories" heading={t("Un instant à partager ?")} detail={t("Chacun peut créer son groupe et ajouter ses propres photos et enregistrements.")} />}
-    {moments.filter(moment => Date.parse(moment.expiresAt) > Date.now()).map(moment => <article className="couple-card" key={moment.id}><span className="couple-meta">{moment.creatorName} · {moment.memoryDate} {" " + t("· Expire le") + " "}{expiry(moment.expiresAt)}</span><img className="couple-photo" src={moment.photoUrl} alt={moment.caption || t("Moment partagé par {v0}", { v0: moment.creatorName })} loading="lazy" referrerPolicy="no-referrer" />
+    {moments.filter(moment => Date.parse(moment.expiresAt) > Date.now()).map(moment => <article className="couple-card" key={moment.id}><span className="couple-meta">{moment.creatorName} · {moment.memoryDate} {" " + t("· Expire le") + " "}{expiry(moment.expiresAt)}</span><ZoomableImage className="couple-photo" src={moment.photoUrl} alt={moment.caption || t("Moment partagé par {v0}", { v0: moment.creatorName })} loading="lazy" referrerPolicy="no-referrer" />
       {moment.audioUrl && <audio controls preload="none" src={moment.audioUrl} />}{moment.caption && <p>{moment.caption}</p>}
       {edit?.id === moment.id ? <form className="couple-form" onSubmit={e => { e.preventDefault(); void perform(async () => { await apiRequest(`/api/memories/${moment.id}`, { token, method: 'PUT', body: { caption, memoryDate: date } }); setEdit(null); await load(); }); }}><label>{t("Vos mots")}<textarea maxLength={4000} value={caption} onChange={e => setCaption(e.target.value)} /></label><label>{t("Date")}<input type="date" value={date} required onChange={e => setDate(e.target.value)} /></label><div className="couple-actions"><AppButton type="submit" busy={busy}>{t("Enregistrer")}</AppButton><AppButton variant="quiet" onClick={() => setEdit(null)}>{t("Fermer")}</AppButton></div></form>
         : moment.creatorId === user?.userId && <div className="couple-actions"><AppButton variant="quiet" onClick={() => { setEdit(moment); setCaption(moment.caption ?? ''); setDate(moment.memoryDate); }}>{t("Modifier")}</AppButton><AppButton variant="quiet" onClick={() => setDeleting({ kind: 'moment', id: moment.id })}>{t("Retirer mon moment")}</AppButton></div>}

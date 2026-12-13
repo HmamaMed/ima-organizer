@@ -5,6 +5,7 @@ import { IonIcon } from '@ionic/react';
 import { cameraOutline, checkmarkOutline, closeOutline } from 'ionicons/icons';
 import AppButton from '../../shared/ui/AppButton';
 import { saveWish, uploadWishPhoto, WISH_CATEGORIES, type Wish, type WishCategory } from './wishesApi';
+import ZoomableImage from '../../shared/ui/ZoomableImage';
 
 export default function WishEditor({ entry, token, onSaved, onClose, onBusyChange }: {
   entry: Wish | null; token: string; onSaved: (entry: Wish) => void; onClose: () => void; onBusyChange: (busy: boolean) => void;
@@ -64,7 +65,7 @@ export default function WishEditor({ entry, token, onSaved, onClose, onBusyChang
       <label className="wish-field" htmlFor="wish-category"><span>{t("Catégorie")}</span>
         <select id="wish-category" value={category} onChange={event => setCategory(event.target.value as WishCategory)}>{WISH_CATEGORIES.map(item => <option key={item.value} value={item.value}>{t(item.label)}</option>)}</select></label>
       <div className="wish-photo-field">
-        {preview && <img className="wish-photo-preview" src={preview} alt={t("Aperçu de l’envie")} />}
+        {preview && <ZoomableImage className="wish-photo-preview" src={preview} alt={t("Aperçu de l’envie")} />}
         <label className="wish-photo-picker" htmlFor="wish-photo"><IonIcon icon={cameraOutline} aria-hidden="true" /><span>{preview ? t("Changer la photo") : t("Ajouter une photo")}<small>{t("Facultatif · JPEG, PNG, WebP · 10 Mo max.")}</small></span>
           <input id="wish-photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={event => {
             const picked = event.target.files?.[0];

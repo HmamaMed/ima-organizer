@@ -10,7 +10,7 @@ import NotebookDeleteSheet from '../../shared/notebooks/NotebookDeleteSheet';
 import { useNotebookEntries } from '../../shared/notebooks/useNotebookEntries';
 import RecipeEditor from './RecipeEditor';
 import RecipeDetail from './RecipeDetail';
-import { changeRecipeStatus, fetchRecipes, RECIPE_STATUSES, type Recipe, type RecipeStatus } from './recipesApi';
+import { changeRecipeStatus, fetchRecipes, RECIPES_PAGE_SIZE, RECIPE_STATUSES, type Recipe, type RecipeStatus } from './recipesApi';
 import '../../shared/notebooks/notebooks.css';
 import './recipes.css';
 
@@ -19,7 +19,7 @@ export default function RecipesPage() {
   const [filter, setFilter] = useState<RecipeStatus | 'ALL'>('ALL');
   const [search, setSearch] = useState('');
   const fetchEntries = useCallback((token: string, page = 0) => fetchRecipes(token, page, search), [search]);
-  const collection = useNotebookEntries(fetchEntries);
+  const collection = useNotebookEntries(fetchEntries, RECIPES_PAGE_SIZE);
   const [editor, setEditor] = useState<{ entry: Recipe | null } | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [saving, setSaving] = useState(false);

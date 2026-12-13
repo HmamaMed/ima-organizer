@@ -36,6 +36,7 @@ import {
   type MuscleGroup,
 } from './gymApi';
 import './gym.css';
+import ZoomableImage from '../../shared/ui/ZoomableImage';
 
 interface FormState {
   id: string | null;
@@ -200,7 +201,7 @@ export default function ExerciseLibraryPage() {
                 {visible.map((exercise) => (
                   <div key={exercise.id} className="lib-card">
                     {exercise.imageUrl ? (
-                      <img className="lib-card__image" src={exercise.imageUrl} alt="" />
+                      <ZoomableImage className="lib-card__image" frameClassName="lo-zoomable--inline lib-card__frame" hint={false} src={exercise.imageUrl} alt={exercise.name} />
                     ) : null}
                     <div className="lib-card__body">
                       <span className="lib-card__name">{exercise.name}</span>

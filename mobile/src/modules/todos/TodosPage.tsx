@@ -9,7 +9,7 @@ import BrandHeader from '../../shared/ui/BrandHeader';
 import AppButton from '../../shared/ui/AppButton';
 import FeedbackState from '../../shared/ui/FeedbackState';
 import ConfirmSheet from '../../shared/ui/ConfirmSheet';
-import { completeTodo, deleteTodo, fetchTodos, saveTodo, type Todo, type TodoOwner, type TodoStatus } from './todosApi';
+import { completeTodo, deleteTodo, fetchTodos, saveTodo, TODOS_PAGE_SIZE, type Todo, type TodoOwner, type TodoStatus } from './todosApi';
 import './todos.css';
 
 export default function TodosPage() {
@@ -33,6 +33,7 @@ export default function TodosPage() {
   const [toast, setToast] = useState('');
   const version = useRef(0), pending = useRef(false), active = useRef(false);
   const requestKey = useRef<string | null>(null);
+  const pages = useRef(1);
   const load = useCallback(async (next = 0) => {
     if (!token || pending.current) return;
     const request = ++version.current;
@@ -41,23 +42,37 @@ export default function TodosPage() {
       const data = await fetchTodos(token, owner, status, next);
       if (request !== version.current) return;
       setEntries(previous => next ? [...new Map([...(previous ?? []), ...data].map(item => [item.id, item])).values()] : data);
-      setPage(next); setMore(data.length === 50); setError('');
+      setPage(next); pages.current = next + 1; setMore(data.length === TODOS_PAGE_SIZE); setError('');
+    } catch { if (request === version.current) setError(t('Impossible de charger les tâches.')); }
+    finally { if (request === version.current) setLoading(false); }
+  }, [token, owner, status, t]);
+  /** Reloads every page already shown, so changes refill the list without skipping tasks. */
+  const refresh = useCallback(async () => {
+    if (!token || pending.current) return;
+    const count = Math.max(pages.current, 1);
+    const request = ++version.current;
+    setLoading(true);
+    try {
+      const results = await Promise.all(Array.from({ length: count }, (_, index) => fetchTodos(token, owner, status, index)));
+      if (request !== version.current) return;
+      setEntries([...new Map(results.flat().map(item => [item.id, item])).values()]);
+      setPage(count - 1); setMore(results[count - 1].length === TODOS_PAGE_SIZE); setError('');
     } catch { if (request === version.current) setError(t('Impossible de charger les tâches.')); }
     finally { if (request === version.current) setLoading(false); }
   }, [token, owner, status, t]);
   useEffect(() => {
     const requests = version;
-    setEntries(null); setMore(false); void load();
+    setEntries(null); setMore(false); pages.current = 1; void load();
     return () => { requests.current++; };
   }, [load]);
-  useIonViewWillEnter(() => { active.current = true; void load(); });
+  useIonViewWillEnter(() => { active.current = true; void refresh(); });
   useIonViewDidLeave(() => { active.current = false; });
   useEffect(() => {
-    const refresh = () => { if (active.current && document.visibilityState === 'visible') void load(); };
-    const interval = window.setInterval(refresh, 60000);
-    document.addEventListener('visibilitychange', refresh);
-    return () => { window.clearInterval(interval); document.removeEventListener('visibilitychange', refresh); };
-  }, [load]);
+    const update = () => { if (active.current && document.visibilityState === 'visible') void refresh(); };
+    const interval = window.setInterval(update, 60000);
+    document.addEventListener('visibilitychange', update);
+    return () => { window.clearInterval(interval); document.removeEventListener('visibilitychange', update); };
+  }, [refresh]);
 
   function resetForm() { setEditing(null); setTitle(''); setDetails(''); setFormError(''); requestKey.current = null; }
   function beginMutation() {
@@ -73,7 +88,7 @@ export default function TodosPage() {
     try {
       await saveTodo(token, { title: title.trim(), details: details.trim() || null }, requestKey.current, editing?.id);
       resetForm(); setToast(t('Tâche enregistrée.'));
-      pending.current = false; await load();
+      pending.current = false; await refresh();
     } catch { setFormError(t('Impossible d’enregistrer cette tâche. Réessayez.')); }
     finally { pending.current = false; setBusy(false); }
   }
@@ -82,7 +97,7 @@ export default function TodosPage() {
     try {
       const updated = await completeTodo(token, entry.id, !entry.completedAt);
       setToast(updated.completedAt ? t('Une chose de faite !') : t('Tâche remise à faire.'));
-      pending.current = false; await load();
+      pending.current = false; await refresh();
     } catch { setError(t('Impossible de modifier cette tâche. Réessayez.')); }
     finally { pending.current = false; setBusy(false); }
   }
@@ -94,14 +109,14 @@ export default function TodosPage() {
       catch (cause) { if (!(cause instanceof ApiError && cause.status === 404)) throw cause; }
       if (editing?.id === selected.id) resetForm();
       setSelected(null); setToast(t('Tâche supprimée.'));
-      pending.current = false; await load();
+      pending.current = false; await refresh();
     } catch { setDeleteError(t('Impossible de supprimer cette tâche. Réessayez.')); }
     finally { pending.current = false; setBusy(false); }
   }
   return <IonPage lang={language}>
     <BrandHeader icon={checkboxOutline} title={t('Nos tâches')} accent="plum" showBack />
     <AppScreen title={t('Un petit pas à la fois.')} subtitle={t('Chacun sa liste, le quotidien se partage.')}
-      fixedContent={<IonRefresher slot="fixed" onIonRefresh={event => { void load().finally(() => event.detail.complete()); }}><IonRefresherContent /></IonRefresher>}>
+      fixedContent={<IonRefresher slot="fixed" onIonRefresh={event => { void refresh().finally(() => event.detail.complete()); }}><IonRefresherContent /></IonRefresher>}>
       <div className="todos">
         <div className="todo-owners" role="group" aria-label={t('Choisir une liste de tâches')}>
           {(['mine', 'partner'] as const).map(value => <button key={value} type="button" aria-pressed={owner === value} disabled={busy} onClick={() => {
@@ -126,7 +141,7 @@ export default function TodosPage() {
             </select></div>
           {owner === 'partner' && <p className="todo-hint">{t('Votre partenaire gère sa liste. Vous pouvez suivre ses petits pas ici.')}</p>}
           {loading && !entries && <FeedbackState kind="loading" heading={t('On retrouve les tâches…')} />}
-          {error && <FeedbackState kind="failure" heading={error} onRetry={() => { void load(); }} />}
+          {error && <FeedbackState kind="failure" heading={error} onRetry={() => { void refresh(); }} />}
           {entries?.length === 0 && !error && <div className="todo-empty"><IonIcon icon={checkboxOutline} aria-hidden="true" /><h3>{status === 'done' ? t('Les tâches terminées apparaîtront ici.') : status === 'open' ? t('Rien à faire pour le moment.') : t('Une liste prête pour le quotidien.')}</h3><p>{owner === 'mine' ? t('Ajoutez une première tâche avec le formulaire ci-dessus.') : t('Les tâches de votre partenaire apparaîtront ici.')}</p></div>}
           <ul className="todo-list">{entries?.map(entry => <li className={`todo-card ${entry.completedAt ? 'todo-card--done' : ''}`} key={entry.id}>
             {entry.ownerId === user?.userId ? <input type="checkbox" className="todo-check" checked={!!entry.completedAt} disabled={busy} aria-label={t('Terminer ou rouvrir : {title}', { title: entry.title })} onChange={() => { void toggle(entry); }} /> : <IonIcon className="todo-check" icon={entry.completedAt ? checkmarkCircleOutline : squareOutline} aria-label={entry.completedAt ? t('Terminée') : t('À faire')} />}
