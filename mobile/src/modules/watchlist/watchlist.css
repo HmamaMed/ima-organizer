@@ -9,3 +9,9 @@
 .watch-stars button { display: grid; place-items: center; width: 44px; height: 48px; padding: 0; background: var(--lo-surface); border: 1px solid var(--lo-control-border); border-radius: 12px; color: var(--lo-gold); font-size: 25px; cursor: pointer; }
 .watch-stars button[aria-pressed="true"] { border-color: var(--lo-plum); background: var(--lo-gold-soft); }
 .watch-rating__caption { font-size: .75rem; font-weight: 400; color: var(--lo-muted); }
+.watch-card { display: flex; flex-direction: column; }
+.watch-card .notebook-card__top { align-items: flex-start; min-width: 0; }
+.watch-card .notebook-card__top > div { min-width: 0; }
+.watch-card h3 { overflow-wrap: anywhere; }
+.watch-card .notebook-card__footer { margin-top: auto; }
+.watch-link { justify-self: start; color: var(--lo-plum); font-size: .875rem; font-weight: 600; text-underline-offset: 3px; }

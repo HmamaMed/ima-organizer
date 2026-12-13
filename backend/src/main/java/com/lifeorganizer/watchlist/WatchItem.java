@@ -19,12 +19,14 @@ public class WatchItem {
     @Enumerated(EnumType.STRING) @Column(nullable = false, length = 20) private Kind kind;
     @Enumerated(EnumType.STRING) @Column(nullable = false, length = 20) private Status status;
     @Column(length = 2000) private String notes;
+    @Column(length = 1000) private String watchUrl;
     @Column(nullable = false) private Instant createdAt;
     protected WatchItem() {}
     public WatchItem(Instant now, UUID coupleId, User creator) { createdAt = now; this.coupleId = coupleId; createdBy = creator; }
     public void update(WatchRequest request) {
         title = request.title().trim(); kind = request.kind(); status = request.status();
         notes = request.notes() == null || request.notes().isBlank() ? null : request.notes().trim();
+        watchUrl = request.watchUrl() == null || request.watchUrl().isBlank() ? null : request.watchUrl().trim();
     }
     public UUID getCoupleId() { return coupleId; }
     public UUID getId() { return id; }
@@ -33,5 +35,6 @@ public class WatchItem {
     public Status getStatus() { return status; }
     public void setStatus(Status status) { this.status = status; }
     public String getNotes() { return notes; }
+    public String getWatchUrl() { return watchUrl; }
     public Instant getCreatedAt() { return createdAt; }
 }

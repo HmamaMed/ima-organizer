@@ -22,7 +22,7 @@ export default function WatchlistPage() {
   const [kind, setKind] = useState<WatchKind | 'ALL'>('ALL');
   const [search, setSearch] = useState('');
   const fetchEntries = useCallback((token: string, page = 0) => fetchWatchlist(token, page, { q: search, kind, status: filter }), [search, kind, filter]);
-  const collection = useNotebookEntries(fetchEntries);
+  const collection = useNotebookEntries(fetchEntries, 10);
   const [editor, setEditor] = useState<{ entry: WatchItem | null } | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [review, setReview] = useState<WatchItem | null>(null);
@@ -65,6 +65,7 @@ export default function WatchlistPage() {
           <div className="notebook-grid">{visible?.map(entry => <article className="notebook-card watch-card" key={entry.id}>
             <div className="notebook-card__top"><span className="notebook-symbol"><IonIcon icon={entry.kind === 'FILM' ? filmOutline : tvOutline} aria-hidden="true" /></span><div><p className="notebook-card__kind">{entry.kind === 'FILM' ? t("Film") : t("Série")}</p><h3>{entry.title}</h3></div></div>
             {entry.notes && <p className="notebook-copy">{entry.notes}</p>}
+            {entry.watchUrl && <a className="watch-link" href={entry.watchUrl} target="_blank" rel="noopener noreferrer">{t("Où regarder")}</a>}
             {!!entry.reviews.length && <section className="watch-reviews" aria-label={t("Avis sur {v0}", { v0: entry.title })}>{entry.reviews.map(opinion => <div className="watch-opinion" key={opinion.userId}>
               <div className="watch-opinion__heading"><strong>{opinion.userId === user?.userId ? t("Votre avis") : opinion.name}</strong><span aria-label={t("{v0} sur 5", { v0: opinion.rating })}><IonIcon icon={star} aria-hidden="true" />{opinion.rating}/5</span></div>
               {opinion.comment && <p className="notebook-copy">{opinion.comment}</p>}

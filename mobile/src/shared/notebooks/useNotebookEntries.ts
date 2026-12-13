@@ -3,7 +3,7 @@ import { useIonViewDidLeave, useIonViewWillEnter } from '@ionic/react';
 import { useAuth } from '../auth/AuthContext';
 
 /** Shared notebooks refresh on entry/foreground and ignore superseded reads after writes. */
-export function useNotebookEntries<T extends { id: string; createdAt: string }>(fetchEntries: (token: string, page?: number) => Promise<T[]>) {
+export function useNotebookEntries<T extends { id: string; createdAt: string }>(fetchEntries: (token: string, page?: number) => Promise<T[]>, pageSize = 50) {
   const { token } = useAuth();
   const [entries, setEntries] = useState<T[] | null>(null);
   const [page, setPage] = useState(0);
@@ -17,10 +17,10 @@ export function useNotebookEntries<T extends { id: string; createdAt: string }>(
     const request = ++version.current; setLoading(true);
     try {
       const data = await fetchEntries(token, next);
-      if (request === version.current) { setEntries(previous => next ? [...new Map([...(previous ?? []), ...data].map(item => [item.id, item])).values()] : data); setPage(next); setMore(data.length === 50); setError(false); }
+      if (request === version.current) { setEntries(previous => next ? [...new Map([...(previous ?? []), ...data].map(item => [item.id, item])).values()] : data); setPage(next); setMore(data.length === pageSize); setError(false); }
     } catch { if (request === version.current) setError(true); }
     finally { if (request === version.current) setLoading(false); }
-  }, [token, fetchEntries]);
+  }, [token, fetchEntries, pageSize]);
   useIonViewWillEnter(() => { active.current = true; void load(); });
   useIonViewDidLeave(() => { active.current = false; });
   useEffect(() => {

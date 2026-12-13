@@ -74,6 +74,6 @@ public class WatchService {
     private WatchResponse response(WatchItem item) {
         var opinions = reviews.findByItemIdAndCoupleIdOrderByUpdatedAtAsc(item.getId(), item.getCoupleId()).stream().map(review ->
                 new WatchResponse.ReviewResponse(review.getUser().getId(), review.getUser().getName(), review.getRating(), review.getComment(), review.getUpdatedAt())).toList();
-        return new WatchResponse(item.getId(), item.getTitle(), item.getKind(), item.getStatus(), item.getNotes(), item.getCreatedAt(), opinions);
+        return new WatchResponse(item.getId(), item.getTitle(), item.getKind(), item.getStatus(), item.getNotes(), item.getCreatedAt(), opinions, item.getWatchUrl());
     }
 }
