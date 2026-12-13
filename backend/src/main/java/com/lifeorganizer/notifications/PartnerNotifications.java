@@ -34,6 +34,16 @@ public class PartnerNotifications {
         jobs.enqueue("PARTNER_PUSH",id,couple,"partner-push:"+id,Instant.now());
     }
     public record Notification(UUID id,String kind,UUID resourceId,String authorName,Instant createdAt) {}
+    public record UnreadCounts(long notes,long memories) {}
+    public UnreadCounts unreadCounts(User user) {
+        UUID scope=access.requireScope(user);
+        var counts=jdbc.queryForMap("select count(*) filter (where kind='NOTE') as notes,count(*) filter (where kind='MEMORY') as memories from partner_notifications where recipient_id=? and couple_id=? and not dismissed",user.getId(),scope);
+        return new UnreadCounts(((Number)counts.get("notes")).longValue(),((Number)counts.get("memories")).longValue());
+    }
+    @Transactional public void markRead(User user,String kind) {
+        UUID scope=access.requireScopeForWrite(user);
+        jdbc.update("update partner_notifications set dismissed=true where recipient_id=? and couple_id=? and kind=? and not dismissed",user.getId(),scope,kind);
+    }
     public List<Notification> inbox(User user,int page,int size) {
         UUID scope=access.requireScope(user);
         return jdbc.query("""

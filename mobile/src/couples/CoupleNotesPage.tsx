@@ -82,6 +82,7 @@ export default function CoupleNotesPage() {
   const latestLoad = useRef(load); latestLoad.current = load;
   useEffect(() => { const reads = version; reads.current++; reading.current = false; setNewMessages(false); setEntries([]); setCursor({ hasMore: false, nextBefore: null, nextBeforeId: null }); void latestLoad.current(); return () => { reads.current++; }; }, [token, view]);
   useIonViewWillEnter(() => { active.current = true; void latestLoad.current(); });
+  useIonViewWillEnter(() => { if (token) void apiRequest('/api/inbox/read/NOTE', { token, method: 'POST' }).catch(() => {}); });
   useIonViewDidLeave(() => { active.current = false; });
   useEffect(() => {
     const reads = version;

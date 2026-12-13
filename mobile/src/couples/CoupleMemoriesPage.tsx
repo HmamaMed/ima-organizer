@@ -71,6 +71,7 @@ export default function CoupleMemoriesPage() {
   }, [token, selected]);
   useEffect(() => { const reads = version; void load(); return () => { reads.current++; }; }, [load]);
   useIonViewWillEnter(() => { void load(); });
+  useIonViewWillEnter(() => { if (token) void apiRequest('/api/inbox/read/MEMORY', { token, method: 'POST' }).catch(() => {}); });
   useEffect(() => { const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 60_000); return () => window.clearInterval(timer); }, [load]);
   async function perform(action: () => Promise<void>) { if (!token || pending.current) return; pending.current = true; setBusy(true); setError(''); try { await action(); } catch (failure) { setError(failureMessage(failure)); } finally { pending.current = false; setBusy(false); } }
   const ownGroups = groups.filter(group => group.creatorId === user?.userId && Date.parse(group.expiresAt) > Date.now());

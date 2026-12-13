@@ -22,7 +22,7 @@ public class WatchService {
     public List<WatchResponse> list(User user,int page,int size,String search,WatchItem.Kind kind,WatchItem.Status status) {
         UUID scope=access.requireScope(user);
         if(search.length()>100)throw new IllegalArgumentException("Search must be 100 characters or shorter");
-        var result=scope==null ? items.findByCoupleIdOrderByCreatedAtDescIdDesc(null) : items.search(scope,"%"+search.trim()+"%",kind,status,org.springframework.data.domain.PageRequest.of(Math.max(page,0),Math.clamp(size,1,100)));
+        var result=items.search(scope,"%"+search.trim()+"%",kind,status,org.springframework.data.domain.PageRequest.of(Math.max(page,0),Math.clamp(size,1,100)));
         return result.stream().map(this::response).toList();
     }
 

@@ -1,9 +1,9 @@
 import { t, useI18n, getLanguage } from "../shared/i18n";
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { IonApp, IonIcon, IonLabel, IonPage, IonRefresher, IonRefresherContent, IonRouterOutlet, IonTabBar, IonTabButton, IonTabs } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
 import { Link, Redirect, Route, useHistory, useLocation } from 'react-router-dom';
-import { checkboxOutline, chevronForwardOutline, filmOutline, homeOutline, imagesOutline, mailOutline, notificationsOutline, personOutline, restaurantOutline, giftOutline, calendarOutline, barbellOutline, leafOutline } from 'ionicons/icons';
+import { checkboxOutline, chevronForwardOutline, filmOutline, homeOutline, imagesOutline, mailOutline, personOutline, restaurantOutline, giftOutline, barbellOutline, leafOutline } from 'ionicons/icons';
 import AppScreen from '../shared/ui/AppScreen';
 import BrandLogo from '../shared/ui/BrandLogo';
 import AppButton from '../shared/ui/AppButton';
@@ -34,29 +34,31 @@ import CoupleMemoriesPage from './CoupleMemoriesPage';
 import CoupleAccountPage from './CoupleAccountPage';
 import CoupleInboxPage from './CoupleInboxPage';
 import { COUPLE_MODULES } from './modules';
+import { apiRequest } from '../shared/api/client';
 import './couples.css';
 
 function Home() {
   useI18n();
-  const { user, space, refreshState, error } = useCouplesSession();
+  const { user, space, refreshState, error, token } = useCouplesSession();
+  const [unread, setUnread] = useState({ notes: 0, memories: 0 });
+  useEffect(() => { if (!token || !space?.coupleId) return; let active = true; apiRequest<{ notes: number; memories: number }>('/api/inbox/unread', { token }).then(value => { if (active) setUnread(value); }).catch(() => {}); return () => { active = false; }; }, [token, space?.coupleId]);
   const shared = [
-    { path: '/notes', title: t('Nos petits mots'), detail: t('Une pensée, une conversation.'), icon: mailOutline, accent: 'rose' },
-    ...(COUPLE_MODULES.moments ? [{ path: '/memories', title: t('Nos moments'), detail: t('Les instants qu’on partage.'), icon: imagesOutline, accent: 'gold' }] : []),
+    { path: '/notes', title: t('Nos petits mots'), detail: t('Une pensée, une conversation.'), icon: mailOutline, accent: 'rose', unread: unread.notes },
+    ...(COUPLE_MODULES.moments ? [{ path: '/memories', title: t('Nos moments'), detail: t('Les instants qu’on partage.'), icon: imagesOutline, accent: 'gold', unread: unread.memories }] : []),
     { path: '/watchlist', title: t('On regarde quoi ?'), detail: t('Notre prochaine soirée canapé.'), icon: filmOutline, accent: 'plum' },
     { path: '/recipes', title: t('Nos recettes'), detail: t('À cuisiner et à savourer.'), icon: restaurantOutline, accent: 'gold' },
     { path: '/todos', title: t('Nos tâches'), detail: t('Chacun sa liste, le quotidien se partage.'), icon: checkboxOutline, accent: 'plum' },
     { path: '/wishes', title: t('Nos envies'), detail: t('Des idées pour se faire plaisir.'), icon: giftOutline, accent: 'rose' },
     { path: '/gym', title: t('Gym'), detail: t('Programmes et séances d’entraînement.'), icon: barbellOutline, accent: 'gold' },
     { path: '/agios', title: t('Agios'), detail: t('Intérêts et retraits de notre épargne.'), icon: leafOutline, accent: 'plum' },
-    { path: '/inbox', title: t('Pour vous'), detail: t('Ses dernières attentions.'), icon: notificationsOutline, accent: 'plum' },
+    { path: '/birthdays', title: t('Mes rappels d’anniversaire'), detail: t('Les prochaines dates à retenir.'), icon: giftOutline, accent: 'rose' },
   ];
   return <IonPage lang={getLanguage()}><AppScreen className="content-safe-top couple-home" fixedContent={<IonRefresher slot="fixed" onIonRefresh={event => { void refreshState().finally(() => event.detail.complete()); }}><IonRefresherContent /></IonRefresher>}>
     <div className="home-brand"><BrandLogo /></div>
     <header className="lo-screen__intro"><p className="lo-eyebrow">{space?.members.map(member => member.name).join(t(' et '))}</p><h1 className="lo-screen__title">{t("Bonjour") + " "}{user?.name ?? ''}.</h1><p className="lo-screen__subtitle">{t('Nos mots, nos moments, notre quotidien.')}</p></header>
     <CouplePairing />
     {error && <FeedbackState kind="failure" heading={t(error)} onRetry={() => { void refreshState(); }} />}
-    {space?.coupleId && <section aria-labelledby="home-shared"><h2 className="home-section-title" id="home-shared">{t('À partager')}</h2><div className="home-cards">{shared.map(item => <Link className={`home-card home-card--${item.accent}`} to={item.path} key={item.path}><span className="home-card__icon"><IonIcon icon={item.icon} aria-hidden="true" /></span><span><strong>{item.title}</strong><span className="home-card__detail">{item.detail}</span></span><IonIcon className="home-card__arrow" icon={chevronForwardOutline} aria-hidden="true" /></Link>)}</div></section>}
-    <section className="home-personal" aria-labelledby="home-personal"><h2 className="home-section-title" id="home-personal">{t('Pour moi')}</h2><div className="home-personal__links"><Link to="/birthdays"><IonIcon icon={calendarOutline} aria-hidden="true" /><span>{t('Mes rappels d’anniversaire')}</span><IonIcon icon={chevronForwardOutline} aria-hidden="true" /></Link><Link to="/notifications"><IonIcon icon={notificationsOutline} aria-hidden="true" /><span>{t('Mes rappels personnels')}</span><IonIcon icon={chevronForwardOutline} aria-hidden="true" /></Link></div></section>
+    {space?.coupleId && <section aria-label={t('Modules')}><div className="home-cards">{shared.map(item => <Link className={`home-card home-card--${item.accent}`} to={item.path} key={item.path}><span className="home-card__icon"><IonIcon icon={item.icon} aria-hidden="true" /></span><span><strong>{item.title}</strong><span className="home-card__detail">{item.detail}</span></span>{'unread' in item && item.unread > 0 && <span className="home-card__badge" aria-label={t('Non lu')}>{item.unread > 9 ? '9+' : item.unread}</span>}<IonIcon className="home-card__arrow" icon={chevronForwardOutline} aria-hidden="true" /></Link>)}</div></section>}
   </AppScreen></IonPage>;
 }
 function Routes() {
