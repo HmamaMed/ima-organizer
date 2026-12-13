@@ -36,6 +36,8 @@ export default function WatchlistPage() {
   const entries = collection.entries;
   const visible = entries?.filter(entry => (filter === 'ALL' || entry.status === filter) && (kind === 'ALL' || entry.kind === kind)
     && `${entry.title} ${entry.notes ?? ''}`.toLocaleLowerCase('fr').includes(search.trim().toLocaleLowerCase('fr')));
+  // With nothing saved and no filter active, only the welcome message is shown.
+  const emptyList = entries?.length === 0 && filter === 'ALL' && kind === 'ALL' && !search.trim();
   const openEditor = (entry: WatchItem | null = null) => { setEditor({ entry }); setEditorOpen(true); };
   function saved(entry: WatchItem) {
     collection.saved(entry); setEditorOpen(false); setReviewOpen(false); setMutationError(null); setToast(t("Bien gardé dans notre sélection."));
@@ -56,7 +58,7 @@ export default function WatchlistPage() {
         {collection.loading && !entries && <FeedbackState kind="loading" heading={t("On retrouve notre sélection…")} />}
         {collection.error && <FeedbackState kind="failure" heading={t("Impossible de charger la sélection.")} onRetry={collection.load} retryLabel="Réessayer" />}
         {mutationError && <p className="notebook-error" role="alert">{mutationError}</p>}
-        {entries !== null && <>
+        {entries !== null && !emptyList && <>
           <div className="notebook-heading"><h2>{t("Notre liste")}</h2><span>{entries.length} {entries.length === 1 ? t('titre') : t('titres')}</span></div>
           <div className="notebook-filters" role="group" aria-label={t("Filtrer par statut")}>{[{ value: 'ALL', label: t("Tout") }, ...WATCH_STATUSES].map(item => <button key={item.value} type="button" aria-pressed={filter === item.value} onClick={() => setFilter(item.value as WatchStatus | 'ALL')}>{t(item.label)}</button>)}</div>
           <div className="notebook-search-row"><label><span className="notebook-sr-only">{t("Rechercher un titre")}</span><input type="search" aria-label={t("Rechercher un titre")} placeholder={t("Un titre en tête ?")} value={search} onChange={event => setSearch(event.target.value)} /></label>
@@ -77,7 +79,7 @@ export default function WatchlistPage() {
             </select><div className="notebook-actions"><button className="icon-btn" type="button" aria-label={t("Modifier {v0}", { v0: entry.title })} disabled={changing === entry.id} onClick={() => openEditor(entry)}><IonIcon icon={createOutline} /></button><button className="icon-btn notebook-delete" type="button" aria-label={t("Supprimer {v0}", { v0: entry.title })} disabled={changing === entry.id} onClick={() => setToDelete(entry)}><IonIcon icon={trashOutline} /></button></div></div>
           </article>)}</div>
         </>}
-        {entries?.length === 0 && !collection.error && filter === 'ALL' && kind === 'ALL' && !search.trim() && <section className="notebook-empty"><span className="notebook-symbol"><IonIcon icon={tvOutline} aria-hidden="true" /></span><h2>{t("Le canapé vous attend.")}</h2><p>{t("Gardez ce film conseillé par un ami ou cette série dont vous parlez depuis des semaines.")}</p></section>}
+        {emptyList && !collection.error && <section className="notebook-empty"><span className="notebook-symbol"><IonIcon icon={tvOutline} aria-hidden="true" /></span><h2>{t("Le canapé vous attend.")}</h2><p>{t("Gardez ce film conseillé par un ami ou cette série dont vous parlez depuis des semaines.")}</p></section>}
         {collection.more && <AppButton variant="secondary" busy={collection.loading} onClick={() => { void collection.loadMore(); }}>{t("Voir plus de titres")}</AppButton>}
         <p className="notebook-footnote">{t("Une liste partagée. Des avis qui vous ressemblent.")}</p>
       </div>
