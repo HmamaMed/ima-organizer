@@ -9,6 +9,7 @@ import AppButton from '../shared/ui/AppButton';
 import FeedbackState from '../shared/ui/FeedbackState';
 import { apiRequest } from '../shared/api/client';
 import { useCouplesSession } from './sessionContext';
+import { COUPLE_MODULES } from './modules';
 
 interface Notice { id: string; kind: 'NOTE' | 'MEMORY'; resourceId: string; authorName: string; createdAt: string }
 export default function CoupleInboxPage() {
@@ -28,7 +29,8 @@ export default function CoupleInboxPage() {
     try {
       const data = await apiRequest<Notice[]>(`/api/inbox?page=${next}&size=30`, { token });
       if (read !== version.current) return;
-      setItems(old => next ? [...new Map([...old, ...data].map(item => [item.id, item])).values()] : data);
+      const visible = COUPLE_MODULES.moments ? data : data.filter(item => item.kind !== 'MEMORY');
+      setItems(old => next ? [...new Map([...old, ...visible].map(item => [item.id, item])).values()] : visible);
       setPage(next); setMore(data.length === 30);
     } catch { if (read === version.current) setError(t('Impossible de charger vos notifications.')); }
     finally { if (read === version.current) setLoading(false); }

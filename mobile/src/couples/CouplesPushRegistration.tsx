@@ -6,9 +6,11 @@ import { App } from '@capacitor/app';
 import { useHistory } from 'react-router-dom';
 import { apiRequest } from '../shared/api/client';
 import { useCouplesSession } from './sessionContext';
+import { COUPLE_MODULES } from './modules';
 import { t, useI18n } from '../shared/i18n';
 
-const ROUTES = new Set(['/notes', '/memories', '/notifications', '/inbox']);
+const ROUTES = new Set(['/notes', '/notifications', '/inbox']);
+if (COUPLE_MODULES.moments) ROUTES.add('/memories');
 const PERMISSION_REQUESTED = 'between-us.push-permission-requested';
 export default function CouplesPushRegistration() {
   useI18n();

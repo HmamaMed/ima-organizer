@@ -33,6 +33,7 @@ import CoupleNotesPage from './CoupleNotesPage';
 import CoupleMemoriesPage from './CoupleMemoriesPage';
 import CoupleAccountPage from './CoupleAccountPage';
 import CoupleInboxPage from './CoupleInboxPage';
+import { COUPLE_MODULES } from './modules';
 import './couples.css';
 
 function Home() {
@@ -40,7 +41,7 @@ function Home() {
   const { user, space, refreshState, error } = useCouplesSession();
   const shared = [
     { path: '/notes', title: t('Nos petits mots'), detail: t('Une pensée, une conversation.'), icon: mailOutline, accent: 'rose' },
-    { path: '/memories', title: t('Nos moments'), detail: t('Les instants qu’on partage.'), icon: imagesOutline, accent: 'gold' },
+    ...(COUPLE_MODULES.moments ? [{ path: '/memories', title: t('Nos moments'), detail: t('Les instants qu’on partage.'), icon: imagesOutline, accent: 'gold' }] : []),
     { path: '/watchlist', title: t('On regarde quoi ?'), detail: t('Notre prochaine soirée canapé.'), icon: filmOutline, accent: 'plum' },
     { path: '/recipes', title: t('Nos recettes'), detail: t('À cuisiner et à savourer.'), icon: restaurantOutline, accent: 'gold' },
     { path: '/todos', title: t('Nos tâches'), detail: t('Chacun sa liste, le quotidien se partage.'), icon: checkboxOutline, accent: 'plum' },
@@ -90,7 +91,7 @@ function Routes() {
     <Route exact path="/delete-account"><CoupleAccountPage /></Route>
     <Route exact path="/privacy"><CouplesPrivacyPage /></Route>
     <Route exact path="/notes">{space.coupleId ? <CoupleNotesPage /> : <Redirect to="/home" />}</Route>
-    <Route exact path="/memories">{space.coupleId ? <CoupleMemoriesPage /> : <Redirect to="/home" />}</Route>
+    <Route exact path="/memories">{COUPLE_MODULES.moments && space.coupleId ? <CoupleMemoriesPage /> : <Redirect to="/home" />}</Route>
     <Route exact path="/watchlist">{space.coupleId ? <WatchlistPage /> : <Redirect to="/home" />}</Route>
     <Route exact path="/recipes">{space.coupleId ? <RecipesPage /> : <Redirect to="/home" />}</Route>
     <Route exact path="/todos">{space.coupleId ? <TodosPage /> : <Redirect to="/home" />}</Route>
