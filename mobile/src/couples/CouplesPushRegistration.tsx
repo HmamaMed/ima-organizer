@@ -7,6 +7,7 @@ import { useHistory } from 'react-router-dom';
 import { apiRequest } from '../shared/api/client';
 import { useCouplesSession } from './sessionContext';
 import { COUPLE_MODULES } from './modules';
+import { notifyUnreadChanged } from './unread';
 import { t, useI18n } from '../shared/i18n';
 
 const ROUTES = new Set(['/notes', '/notifications', '/inbox']);
@@ -53,6 +54,8 @@ export default function CouplesPushRegistration() {
         }).catch(failed);
       }));
       await keep(PushNotifications.addListener('registrationError', failed));
+      // A push received while the app is open should update the home badges right away.
+      await keep(PushNotifications.addListener('pushNotificationReceived', () => { notifyUnreadChanged(); }));
       await keep(PushNotifications.addListener('pushNotificationActionPerformed', action => {
         const data = action.notification.data as { route?: string; coupleId?: string } | undefined;
         if (!data?.route || !ROUTES.has(data.route)) return;

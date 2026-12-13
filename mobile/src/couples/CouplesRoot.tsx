@@ -1,6 +1,6 @@
 import { t, useI18n, getLanguage } from "../shared/i18n";
-import { useEffect, useState } from 'react';
-import { IonApp, IonIcon, IonLabel, IonPage, IonRefresher, IonRefresherContent, IonRouterOutlet, IonTabBar, IonTabButton, IonTabs } from '@ionic/react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { IonApp, IonIcon, IonLabel, IonPage, IonRefresher, IonRefresherContent, IonRouterOutlet, IonTabBar, IonTabButton, IonTabs, useIonViewWillEnter } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
 import { Link, Redirect, Route, useHistory, useLocation } from 'react-router-dom';
 import { checkboxOutline, chevronForwardOutline, filmOutline, homeOutline, imagesOutline, mailOutline, personOutline, restaurantOutline, giftOutline, barbellOutline, leafOutline } from 'ionicons/icons';
@@ -35,13 +35,30 @@ import CoupleAccountPage from './CoupleAccountPage';
 import CoupleInboxPage from './CoupleInboxPage';
 import { COUPLE_MODULES } from './modules';
 import { apiRequest } from '../shared/api/client';
+import { UNREAD_CHANGED } from './unread';
 import './couples.css';
 
 function Home() {
   useI18n();
   const { user, space, refreshState, error, token } = useCouplesSession();
   const [unread, setUnread] = useState({ notes: 0, memories: 0 });
-  useEffect(() => { if (!token || !space?.coupleId) return; let active = true; apiRequest<{ notes: number; memories: number }>('/api/inbox/unread', { token }).then(value => { if (active) setUnread(value); }).catch(() => {}); return () => { active = false; }; }, [token, space?.coupleId]);
+  const unreadRequest = useRef(0);
+  const coupleId = space?.coupleId;
+  const loadUnread = useCallback(() => {
+    if (!token || !coupleId) { setUnread({ notes: 0, memories: 0 }); return; }
+    const request = ++unreadRequest.current;
+    apiRequest<{ notes: number; memories: number }>('/api/inbox/unread', { token }).then(value => { if (request === unreadRequest.current) setUnread(value); }).catch(() => {});
+  }, [token, coupleId]);
+  useEffect(() => {
+    const requests = unreadRequest;
+    loadUnread();
+    const visible = () => { if (document.visibilityState === 'visible') loadUnread(); };
+    const timer = window.setInterval(visible, 30_000);
+    window.addEventListener(UNREAD_CHANGED, loadUnread);
+    document.addEventListener('visibilitychange', visible);
+    return () => { requests.current++; window.clearInterval(timer); window.removeEventListener(UNREAD_CHANGED, loadUnread); document.removeEventListener('visibilitychange', visible); };
+  }, [loadUnread]);
+  useIonViewWillEnter(() => { loadUnread(); });
   const shared = [
     { path: '/notes', title: t('Nos petits mots'), detail: t('Une pensée, une conversation.'), icon: mailOutline, accent: 'rose', unread: unread.notes },
     ...(COUPLE_MODULES.moments ? [{ path: '/memories', title: t('Nos moments'), detail: t('Les instants qu’on partage.'), icon: imagesOutline, accent: 'gold', unread: unread.memories }] : []),

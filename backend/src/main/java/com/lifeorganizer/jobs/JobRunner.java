@@ -11,7 +11,8 @@ public class JobRunner {
     private final JobStore jobs;
     private final Map<String, DurableJobHandler> handlers = new HashMap<>();
     public JobRunner(JobStore jobs, List<DurableJobHandler> handlers) { this.jobs=jobs; handlers.forEach(h -> this.handlers.put(h.kind(),h)); }
-    public void runBatch() {
+    // Synchronized: the scheduler and the immediate push dispatcher must not claim jobs at the same time.
+    public synchronized void runBatch() {
         for (int i=0; i<50; i++) {
             var next=jobs.claim(); if (next.isEmpty()) return;
             var job=next.get();

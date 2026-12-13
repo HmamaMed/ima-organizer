@@ -1,6 +1,6 @@
 import { t, useI18n, getLanguage } from "../shared/i18n";
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { IonPage, useIonViewWillEnter } from '@ionic/react';
+import { IonPage, useIonViewWillEnter, useIonViewWillLeave } from '@ionic/react';
 import { imagesOutline } from 'ionicons/icons';
 import BrandHeader from '../shared/ui/BrandHeader';
 import AppScreen from '../shared/ui/AppScreen';
@@ -9,6 +9,7 @@ import FeedbackState from '../shared/ui/FeedbackState';
 import ConfirmSheet from '../shared/ui/ConfirmSheet';
 import { apiRequest, apiUpload, ApiError } from '../shared/api/client';
 import { useCouplesSession } from './sessionContext';
+import { markRead } from './unread';
 
 interface Group { id: string; name: string; description: string | null; creatorId: string; creatorName: string; createdAt: string; expiresAt: string }
 interface Moment { id: string; groupId: string; creatorId: string; creatorName: string; caption: string | null; memoryDate: string; photoUrl: string; audioUrl: string | null; createdAt: string; expiresAt: string }
@@ -71,7 +72,8 @@ export default function CoupleMemoriesPage() {
   }, [token, selected]);
   useEffect(() => { const reads = version; void load(); return () => { reads.current++; }; }, [load]);
   useIonViewWillEnter(() => { void load(); });
-  useIonViewWillEnter(() => { if (token) void apiRequest('/api/inbox/read/MEMORY', { token, method: 'POST' }).catch(() => {}); });
+  useIonViewWillEnter(() => { markRead(token, 'MEMORY'); });
+  useIonViewWillLeave(() => { markRead(token, 'MEMORY'); });
   useEffect(() => { const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 60_000); return () => window.clearInterval(timer); }, [load]);
   async function perform(action: () => Promise<void>) { if (!token || pending.current) return; pending.current = true; setBusy(true); setError(''); try { await action(); } catch (failure) { setError(failureMessage(failure)); } finally { pending.current = false; setBusy(false); } }
   const ownGroups = groups.filter(group => group.creatorId === user?.userId && Date.parse(group.expiresAt) > Date.now());

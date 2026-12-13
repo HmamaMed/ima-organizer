@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { IonContent, IonFooter, IonIcon, IonPage, IonSpinner, useIonViewDidLeave, useIonViewWillEnter } from '@ionic/react';
+import { IonContent, IonFooter, IonIcon, IonPage, IonSpinner, useIonViewDidLeave, useIonViewWillEnter, useIonViewWillLeave } from '@ionic/react';
 import { bookmarkOutline, chatbubblesOutline, chevronDownOutline, closeOutline, sendOutline, timeOutline } from 'ionicons/icons';
 import BrandHeader from '../shared/ui/BrandHeader';
 import AppButton from '../shared/ui/AppButton';
 import FeedbackState from '../shared/ui/FeedbackState';
 import ConfirmSheet from '../shared/ui/ConfirmSheet';
 import { apiRequest, ApiError } from '../shared/api/client';
+import { markRead } from './unread';
 import { useI18n } from '../shared/i18n';
 import { useCouplesSession } from './sessionContext';
 import './conversation.css';
@@ -82,7 +83,8 @@ export default function CoupleNotesPage() {
   const latestLoad = useRef(load); latestLoad.current = load;
   useEffect(() => { const reads = version; reads.current++; reading.current = false; setNewMessages(false); setEntries([]); setCursor({ hasMore: false, nextBefore: null, nextBeforeId: null }); void latestLoad.current(); return () => { reads.current++; }; }, [token, view]);
   useIonViewWillEnter(() => { active.current = true; void latestLoad.current(); });
-  useIonViewWillEnter(() => { if (token) void apiRequest('/api/inbox/read/NOTE', { token, method: 'POST' }).catch(() => {}); });
+  useIonViewWillEnter(() => { markRead(token, 'NOTE'); });
+  useIonViewWillLeave(() => { markRead(token, 'NOTE'); });
   useIonViewDidLeave(() => { active.current = false; });
   useEffect(() => {
     const reads = version;

@@ -3,6 +3,7 @@ package com.lifeorganizer.notifications;
 import com.lifeorganizer.auth.User;
 import com.lifeorganizer.couples.CoupleAccess;
 import com.lifeorganizer.jobs.JobStore;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -17,7 +18,8 @@ public class PartnerNotifications {
     private final JdbcTemplate jdbc;
     private final JobStore jobs;
     private final CoupleAccess access;
-    public PartnerNotifications(JdbcTemplate jdbc,JobStore jobs,CoupleAccess access) { this.jdbc=jdbc;this.jobs=jobs;this.access=access; }
+    private final ApplicationEventPublisher events;
+    public PartnerNotifications(JdbcTemplate jdbc,JobStore jobs,CoupleAccess access,ApplicationEventPublisher events) { this.jdbc=jdbc;this.jobs=jobs;this.access=access;this.events=events; }
     public boolean currentPair(UUID couple,UUID sender,UUID recipient) {
         if (sender==null || recipient==null || sender.equals(recipient)) return false;
         Integer count=jdbc.queryForObject("select count(*) from couple_memberships m join couples c on c.id=m.couple_id join users u on u.id=m.user_id where m.couple_id = ? and m.user_id in (?,?) and m.left_at is null and c.status = 'ACTIVE' and not u.deletion_requested and not exists(select 1 from deletion_markers d where d.user_id=u.id)",Integer.class,couple,sender,recipient);
@@ -32,6 +34,7 @@ public class PartnerNotifications {
         jdbc.update("insert into partner_notifications (id,couple_id,author_id,recipient_id,kind,resource_id) values (?,?,?,?,?,?) on conflict(recipient_id,kind,resource_id) do nothing",UUID.randomUUID(),couple,sender,recipient,kind,resource);
         UUID id=jdbc.queryForObject("select id from partner_notifications where recipient_id = ? and kind = ? and resource_id = ?",UUID.class,recipient,kind,resource);
         jobs.enqueue("PARTNER_PUSH",id,couple,"partner-push:"+id,Instant.now());
+        events.publishEvent(new PartnerPushDispatcher.Published());
     }
     public record Notification(UUID id,String kind,UUID resourceId,String authorName,Instant createdAt) {}
     public record UnreadCounts(long notes,long memories) {}
